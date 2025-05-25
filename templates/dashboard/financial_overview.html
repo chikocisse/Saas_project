@@ -174,7 +174,7 @@
                 <div class="flex items-center justify-between">
                     <div>
                         <h4 class="text-sm font-medium text-gray-600 uppercase">Revenus moyens</h4>
-                        <p class="text-2xl font-bold text-blue-600 mt-1">{{ monthly_revenue|div:30|floatformat:0 }}</p>
+                        <p class="text-2xl font-bold text-blue-600 mt-1">{{ daily_revenue|floatformat:0 }}</p>
                         <p class="text-xs text-gray-500">FCFA/jour</p>
                     </div>
                     <i class="fas fa-coins text-blue-500 text-xl"></i>
@@ -357,7 +357,7 @@
                         <i class="fas fa-chart-line text-2xl"></i>
                     </div>
                     <h4 class="text-lg font-semibold mb-1">Moyenne</h4>
-                    <p class="text-2xl font-bold">{{ monthly_revenue|div:30|floatformat:0 }}</p>
+                    <p class="text-2xl font-bold">{{ daily_revenue|floatformat:0 }}</p>
                     <p class="text-sm opacity-80">FCFA/jour</p>
                 </div>
                 

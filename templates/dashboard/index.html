@@ -181,6 +181,52 @@
             </div>
         </div>
 
+        <!-- Actions Rapides Widget -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-semibold text-gray-800 mb-6">
+                <i class="fas fa-bolt text-yellow-500 mr-2"></i>
+                Actions Rapides
+            </h3>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- Nouveau Bien -->
+                <button onclick="openQuickPropertyModal()" class="flex flex-col items-center p-6 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all duration-200 group">
+                    <div class="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-home text-white text-2xl"></i>
+                    </div>
+                    <span class="font-medium text-gray-700">Nouveau Bien</span>
+                    <span class="text-xs text-gray-500 mt-1">Ajouter propriété</span>
+                </button>
+                
+                <!-- Nouveau Locataire -->
+                <button onclick="openQuickTenantModal()" class="flex flex-col items-center p-6 bg-green-50 hover:bg-green-100 rounded-xl transition-all duration-200 group">
+                    <div class="w-16 h-16 bg-green-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-user-plus text-white text-2xl"></i>
+                    </div>
+                    <span class="font-medium text-gray-700">Nouveau Locataire</span>
+                    <span class="text-xs text-gray-500 mt-1">Ajouter client</span>
+                </button>
+                
+                <!-- Nouveau Contrat -->
+                <button onclick="openQuickContractModal()" class="flex flex-col items-center p-6 bg-purple-50 hover:bg-purple-100 rounded-xl transition-all duration-200 group">
+                    <div class="w-16 h-16 bg-purple-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-file-contract text-white text-2xl"></i>
+                    </div>
+                    <span class="font-medium text-gray-700">Nouveau Contrat</span>
+                    <span class="text-xs text-gray-500 mt-1">Signature</span>
+                </button>
+                
+                <!-- Saisir Paiement -->
+                <button onclick="openQuickPaymentModal()" class="flex flex-col items-center p-6 bg-orange-50 hover:bg-orange-100 rounded-xl transition-all duration-200 group">
+                    <div class="w-16 h-16 bg-orange-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-money-bill-wave text-white text-2xl"></i>
+                    </div>
+                    <span class="font-medium text-gray-700">Saisir Paiement</span>
+                    <span class="text-xs text-gray-500 mt-1">Encaissement</span>
+                </button>
+            </div>
+        </div>
+
         <!-- Listes Récentes -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
             <!-- Contrats Récents -->
@@ -313,9 +359,298 @@
         {% endif %}
     </div>
 </div>
+
+<!-- MODALS D'ACTIONS RAPIDES -->
+
+<!-- Modal Nouveau Bien -->
+<!-- Modal Nouveau Bien -->
+<div id="quickPropertyModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-home text-blue-500 mr-2"></i>
+                Nouveau Bien Immobilier
+            </h2>
+            <button onclick="closeQuickPropertyModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="quickPropertyForm" method="POST">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Informations de base</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom du bien *</label>
+                    <input type="text" name="nom" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type de bien *</label>
+                    <select name="property_type" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Sélectionner...</option>
+                        <option value="studio">Studio</option>
+                        <option value="apartment">Appartement</option>
+                        <option value="villa">Villa</option>
+                        <option value="commercial">Local commercial</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Ville *</label>
+                    <input type="text" name="city" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Quartier *</label>
+                    <input type="text" name="quartier" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Loyer (FCFA) *</label>
+                    <input type="number" name="base_rent" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Charges (FCFA)</label>
+                    <input type="number" name="charges" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+
+                <!-- NOUVEAU : Sélection du bailleur -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Bailleur *</label>
+                    <div class="flex gap-2">
+                        <select name="landlord" id="landlord-select" required class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option value="">Chargement des bailleurs...</option>
+                        </select>
+                        <button type="button" onclick="openAddLandlordModal()" class="px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                            <i class="fas fa-plus"></i> Nouveau
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-4 mt-8">
+                <button type="button" onclick="closeQuickPropertyModal()" class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-save mr-2"></i>Créer le bien
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Nouveau Locataire -->
+<div id="quickTenantModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-user-plus text-green-500 mr-2"></i>
+                Nouveau Locataire
+            </h2>
+            <button onclick="closeQuickTenantModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="quickTenantForm" method="POST">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Informations personnelles</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Prénom *</label>
+                    <input type="text" name="first_name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label>
+                    <input type="text" name="last_name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                    <input type="email" name="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone *</label>
+                    <input type="tel" name="phone" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <textarea name="address" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-4 mt-8">
+                <button type="button" onclick="closeQuickTenantModal()" class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                    <i class="fas fa-user-check mr-2"></i>Créer le locataire
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- Modal Nouveau Bailleur -->
+<div id="quickLandlordModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-user-tie text-purple-500 mr-2"></i>
+                Nouveau Bailleur
+            </h2>
+            <button onclick="closeQuickLandlordModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="quickLandlordForm" method="POST">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Informations personnelles</h3>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Prénom *</label>
+                    <input type="text" name="first_name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom *</label>
+                    <input type="text" name="last_name" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                    <input type="email" name="email" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone *</label>
+                    <input type="tel" name="phone" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type de bailleur *</label>
+                    <select name="type_bailleur" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Sélectionner...</option>
+                        <option value="individual">Particulier</option>
+                        <option value="company">Entreprise</option>
+                    </select>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <textarea name="address" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-4 mt-8">
+                <button type="button" onclick="closeQuickLandlordModal()" class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <i class="fas fa-user-check mr-2"></i>Créer le bailleur
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<!-- Modal Saisir Paiement -->
+<div id="quickPaymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-8 max-w-xl w-full mx-4">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-money-bill-wave text-orange-500 mr-2"></i>
+                Saisir un Paiement
+            </h2>
+            <button onclick="closeQuickPaymentModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="quickPaymentForm" method="POST">
+            {% csrf_token %}
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Locataire *</label>
+                    <select name="tenant" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        <option value="">Sélectionner un locataire...</option>
+                        <!-- Options chargées via AJAX -->
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Montant (FCFA) *</label>
+                    <input type="number" name="montant" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Mode de paiement *</label>
+                    <select name="moyen_paiement" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        <option value="">Sélectionner...</option>
+                        <option value="especes">Espèces</option>
+                        <option value="virement">Virement</option>
+                        <option value="orange_money">Orange Money</option>
+                        <option value="wave">Wave</option>
+                        <option value="cheque">Chèque</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date de paiement *</label>
+                    <input type="date" name="date_paiement" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-4 mt-8">
+                <button type="button" onclick="closeQuickPaymentModal()" class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" class="px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                    <i class="fas fa-check mr-2"></i>Enregistrer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
+<!-- Juste après les modals, avant le script principal -->
+<script>
+// Fonction pour récupérer le CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+</script>
 <script>
 // Données pour les graphiques
 const occupancyData = {{ occupancy_chart_data|safe }};
@@ -409,5 +744,329 @@ async function refreshStats() {
 
 // Auto-refresh toutes les 5 minutes
 setInterval(refreshStats, 300000);
+
+// === GESTION DES MODALS D'ACTIONS RAPIDES ===
+
+// Modal Nouveau Bien
+function openQuickPropertyModal() {
+    document.getElementById('quickPropertyModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeQuickPropertyModal() {
+    document.getElementById('quickPropertyModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    document.getElementById('quickPropertyForm').reset();
+}
+
+// Modal Nouveau Locataire
+function openQuickTenantModal() {
+    document.getElementById('quickTenantModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeQuickTenantModal() {
+    document.getElementById('quickTenantModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    document.getElementById('quickTenantForm').reset();
+}
+
+// Modal Saisir Paiement
+function openQuickPaymentModal() {
+    document.getElementById('quickPaymentModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    loadTenantOptions(); // Charger la liste des locataires
+    
+    // Définir la date d'aujourd'hui par défaut
+    const today = new Date().toISOString().split('T')[0];
+    document.querySelector('[name="date_paiement"]').value = today;
+}
+
+function closeQuickPaymentModal() {
+    document.getElementById('quickPaymentModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    document.getElementById('quickPaymentForm').reset();
+}
+
+// Charger les locataires pour le modal paiement
+function loadTenantOptions() {
+    fetch('/dashboard/api/tenants/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.querySelector('#quickPaymentModal [name="tenant"]');
+            select.innerHTML = '<option value="">Sélectionner un locataire...</option>';
+            
+            data.tenants.forEach(tenant => {
+                const option = document.createElement('option');
+                option.value = tenant.id;
+                option.textContent = `${tenant.name} - ${tenant.property}`;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement des locataires:', error);
+            showToast('Erreur lors du chargement des locataires', 'error');
+        });
+}
+
+// Gestion des formulaires
+document.addEventListener('DOMContentLoaded', function() {
+    // Formulaire Nouveau Bien
+    document.getElementById('quickPropertyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickProperty();
+    });
+    
+    // Formulaire Nouveau Locataire
+    document.getElementById('quickTenantForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickTenant();
+    });
+    
+    // Formulaire Paiement
+    document.getElementById('quickPaymentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickPayment();
+    });
+    
+    // Fermer modals avec Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeQuickPropertyModal();
+            closeQuickTenantModal();
+            closeQuickPaymentModal();
+        }
+    });
+
+    // Formulaire Nouveau Bailleur
+    document.getElementById('quickLandlordForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickLandlord();
+    });
+    
+    // Fermer modals avec Escape (ajouter le nouveau modal)
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeQuickPropertyModal();
+            closeQuickTenantModal();
+            closeQuickPaymentModal();
+            closeQuickLandlordModal(); // NOUVEAU
+        }
+    });
+});
+
+// Soumission formulaire Nouveau Bien
+// Soumission formulaire Nouveau Bien
+function submitQuickProperty() {
+    const form = document.getElementById('quickPropertyForm');
+    const formData = new FormData(form);
+    
+    // AJOUTER LE CSRF TOKEN
+    formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+    
+    fetch('{% url "dashboard:quick_add_property" %}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Bien créé avec succès !', 'success');
+            closeQuickPropertyModal();
+            refreshStats();
+        } else {
+            showToast(data.error || 'Erreur lors de la création', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur de communication', 'error');
+        console.error('Erreur:', error);
+    });
+}
+
+// Soumission formulaire Nouveau Locataire
+function submitQuickTenant() {
+    const form = document.getElementById('quickTenantForm');
+    const formData = new FormData(form);
+    
+    fetch('/dashboard/quick-add-tenant/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Locataire créé avec succès !', 'success');
+            closeQuickTenantModal();
+            refreshStats();
+        } else {
+            showToast(data.error || 'Erreur lors de la création', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur de communication', 'error');
+        console.error('Erreur:', error);
+    });
+}
+
+// Soumission formulaire Paiement
+function submitQuickPayment() {
+    const form = document.getElementById('quickPaymentForm');
+    const formData = new FormData(form);
+    
+    fetch('/dashboard/quick-add-payment/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Paiement enregistré avec succès !', 'success');
+            closeQuickPaymentModal();
+            refreshStats();
+        } else {
+            showToast(data.error || 'Erreur lors de l\'enregistrement', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur de communication', 'error');
+        console.error('Erreur:', error);
+    });
+}
+
+// Afficher les actions de suivi
+function showFollowUpActions(actions) {
+    const actionsHtml = actions.map(action => 
+        `<a href="${action.url}" class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors mr-2 mb-2">
+            <i class="${action.icon} mr-2"></i>${action.label}
+        </a>`
+    ).join('');
+    
+    const toast = document.createElement('div');
+    toast.className = 'bg-blue-500 text-white px-6 py-4 rounded-lg shadow-lg mb-2 transform transition-all duration-300';
+    toast.innerHTML = `
+        <div class="mb-3">
+            <strong>Que souhaitez-vous faire ensuite ?</strong>
+        </div>
+        <div>
+            ${actionsHtml}
+        </div>
+    `;
+    
+    document.getElementById('toast-container').appendChild(toast);
+    
+    // Auto-suppression après 10 secondes
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 10000);
+}
+
+// Charger les bailleurs pour le modal propriété
+function loadLandlordOptions() {
+    fetch('{% url "dashboard:landlords_api" %}')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.getElementById('landlord-select');
+            
+            if (data.landlords.length === 0) {
+                select.innerHTML = '<option value="">Aucun bailleur disponible</option>';
+            } else {
+                select.innerHTML = '<option value="">Sélectionner un bailleur...</option>';
+                data.landlords.forEach(landlord => {
+                    const option = document.createElement('option');
+                    option.value = landlord.id;
+                    option.textContent = landlord.name;
+                    select.appendChild(option);
+                });
+            }
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement des bailleurs:', error);
+            const select = document.getElementById('landlord-select');
+            select.innerHTML = '<option value="">Erreur de chargement</option>';
+        });
+}
+
+// Modifier la fonction d'ouverture du modal
+function openQuickPropertyModal() {
+    document.getElementById('quickPropertyModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    loadLandlordOptions(); // Charger les bailleurs
+}
+
+// Fonction pour ouvrir le modal d'ajout de bailleur (pour plus tard)
+function openAddLandlordModal() {
+    showToast('Fonctionnalité à venir : Ajout de bailleur', 'info');
+}
+
+// Modal Nouveau Bailleur
+function openQuickLandlordModal() {
+    document.getElementById('quickLandlordModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeQuickLandlordModal() {
+    document.getElementById('quickLandlordModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    document.getElementById('quickLandlordForm').reset();
+}
+
+// Modifier la fonction openAddLandlordModal()
+function openAddLandlordModal() {
+    openQuickLandlordModal(); // Ouvrir le modal au lieu du toast
+}
+
+// Soumission formulaire Nouveau Bailleur
+function submitQuickLandlord() {
+    const form = document.getElementById('quickLandlordForm');
+    const formData = new FormData(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+    
+    // Désactiver le bouton pendant la soumission
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Création...';
+    
+    // AJOUTER LE CSRF TOKEN
+    formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+    
+    fetch('{% url "dashboard:quick_add_landlord" %}', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            closeQuickLandlordModal();
+            
+            // Recharger la liste des bailleurs dans le modal propriété
+            loadLandlordOptions();
+            
+            // Sélectionner automatiquement le nouveau bailleur
+            setTimeout(() => {
+                const select = document.getElementById('landlord-select');
+                select.value = data.landlord_id;
+            }, 500);
+        } else {
+            showToast(data.error || 'Erreur lors de la création', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur de communication', 'error');
+        console.error('Erreur:', error);
+    })
+    .finally(() => {
+        // Réactiver le bouton
+        submitButton.disabled = false;
+        submitButton.innerHTML = '<i class="fas fa-user-check mr-2"></i>Créer le bailleur';
+    });
+}
 </script>
 {% endblock %}
