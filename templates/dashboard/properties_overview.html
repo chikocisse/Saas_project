@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Vue d'ensemble des Biens - Seyni Properties{% endblock %}
+
+{% block extra_css %}
+<style>
+    .property-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #3b82f6;
+    }
+    
+    .property-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        border-left-color: #1d4ed8;
+    }
+    
+    .property-status-libre {
+        border-left-color: #10b981;
+        background: linear-gradient(145deg, #f0fdf4, #dcfce7);
+    }
+    
+    .property-status-occupe {
+        border-left-color: #3b82f6;
+        background: linear-gradient(145deg, #eff6ff, #dbeafe);
+    }
+    
+    .property-status-maintenance {
+        border-left-color: #f59e0b;
+        background: linear-gradient(145deg, #fffbeb, #fef3c7);
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b border-gray-200 mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-2">
+                        <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Dashboard</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <span class="text-gray-900">Vue d'ensemble des biens</span>
+                    </nav>
+                    <h1 class="text-3xl font-bold text-gray-900">Gestion des Biens Immobiliers</h1>
+                    <p class="text-gray-600 mt-1">Supervision et analyse de votre portefeuille immobilier</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="#" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-plus mr-2"></i>Nouveau Bien
+                    </a>
+                    <button onclick="exportProperties()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-download mr-2"></i>Exporter
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Statistiques Rapides -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stats-card rounded-xl p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-blue-100 text-sm">Total Biens</p>
+                        <p class="text-3xl font-bold">{{ properties.count }}</p>
+                    </div>
+                    <i class="fas fa-building text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-green-500 rounded-xl p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-green-100 text-sm">Loyer Moyen</p>
+                        <p class="text-2xl font-bold">{{ avg_rent|floatformat:0 }}</p>
+                        <p class="text-green-100 text-xs">FCFA</p>
+                    </div>
+                    <i class="fas fa-coins text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-purple-500 rounded-xl p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-purple-100 text-sm">Types de Biens</p>
+                        <p class="text-3xl font-bold">{{ properties_by_type.count }}</p>
+                    </div>
+                    <i class="fas fa-th-large text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-orange-500 rounded-xl p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-orange-100 text-sm">Villes</p>
+                        <p class="text-3xl font-bold">{{ properties_by_city.count }}</p>
+                    </div>
+                    <i class="fas fa-map-marker-alt text-2xl opacity-80"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Graphiques d'Analyse -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Répartition par Type -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-chart-bar text-blue-500 mr-2"></i>
+                    Répartition par Type
+                </h3>
+                <div class="h-64">
+                    <canvas id="typeChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Répartition par Ville -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-map text-green-500 mr-2"></i>
+                    Répartition par Ville
+                </h3>
+                <div class="h-64">
+                    <canvas id="cityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filtres et Recherche -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" placeholder="Rechercher un bien..." 
+                               class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                    <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous les types</option>
+                        <option value="studio">Studio</option>
+                        <option value="appartement">Appartement</option>
+                        <option value="villa">Villa</option>
+                        <option value="commercial">Local commercial</option>
+                    </select>
+                    <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous les statuts</option>
+                        <option value="libre">Libre</option>
+                        <option value="occupe">Occupé</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button class="p-2 text-gray-600 hover:text-blue-600" title="Vue grille">
+                        <i class="fas fa-th-large"></i>
+                    </button>
+                    <button class="p-2 text-blue-600" title="Vue liste">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des Biens -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">
+                    <i class="fas fa-building text-blue-500 mr-2"></i>
+                    Biens Immobiliers ({{ properties.count }})
+                </h3>
+            </div>
+            
+            <div class="grid grid-cols-1 gap-4 p-6">
+                {% for property in properties %}
+                <div class="property-card 
+                    {% if property.occupancy_status == 'available' %}property-status-libre
+                    {% elif property.occupancy_status == 'occupied' %}property-status-occupe
+                    {% elif property.occupancy_status == 'maintenance' %}property-status-maintenance
+                    {% endif %}
+                    rounded-lg p-6">
+                    
+                    <div class="flex items-center justify-between">
+                        <!-- Informations Principales -->
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 bg-white rounded-lg flex items-center justify-center shadow-sm">
+                                {% if property.property_type == 'studio' %}
+                                    <i class="fas fa-bed text-2xl text-blue-600"></i>
+                                {% elif property.property_type == 'appartement' %}
+                                    <i class="fas fa-home text-2xl text-blue-600"></i>
+                                {% elif property.property_type == 'villa' %}
+                                    <i class="fas fa-house-user text-2xl text-blue-600"></i>
+                                {% else %}
+                                    <i class="fas fa-store text-2xl text-blue-600"></i>
+                                {% endif %}
+                            </div>
+                            
+                            <div>
+                                <h4 class="text-lg font-semibold text-gray-800">{{ property.nom }}</h4>
+                                <p class="text-gray-600">
+                                    <i class="fas fa-map-marker-alt mr-1"></i>
+                                    {{ property.quartier }}, {{ property.city }}
+                                </p>
+                                <div class="flex items-center space-x-4 mt-1">
+                                    <span class="text-sm text-gray-500">
+                                        <i class="fas fa-expand-arrows-alt mr-1"></i>
+                                        {{ property.superficie }}m²
+                                    </span>
+                                    {% if property.nb_pieces %}
+                                    <span class="text-sm text-gray-500">
+                                        <i class="fas fa-door-open mr-1"></i>
+                                        {{ property.nb_pieces }} pièces
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Détails Financiers -->
+                        <div class="text-center">
+                            <p class="text-2xl font-bold text-gray-800">{{ property.base_rent|floatformat:0 }}</p>
+                            <p class="text-sm text-gray-500">FCFA/mois</p>
+                            {% if property.charges %}
+                            <p class="text-xs text-gray-500">+ {{ property.charges|floatformat:0 }} charges</p>
+                            {% endif %}
+                        </div>
+
+                        <!-- Statut et Actions -->
+                        <div class="text-right">
+                            <div class="mb-3">
+                                {% if property.occupancy_status == 'available' %}
+                                    <span class="px-3 py-1 bg-green-100 text-green-800 text-sm rounded-full">
+                                        <i class="fas fa-check-circle mr-1"></i>Libre
+                                    </span>
+                                {% elif property.occupancy_status == 'occupied' %}
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-800 text-sm rounded-full">
+                                        <i class="fas fa-user mr-1"></i>Occupé
+                                    </span>
+                                {% elif property.occupancy_status == 'maintenance' %}
+                                    <span class="px-3 py-1 bg-orange-100 text-orange-800 text-sm rounded-full">
+                                        <i class="fas fa-tools mr-1"></i>Maintenance
+                                    </span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="flex space-x-2">
+                                <button class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors" title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" title="Plus d'options">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-12">
+                    <i class="fas fa-building text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-600 mb-2">Aucun bien trouvé</h3>
+                    <p class="text-gray-500">Commencez par ajouter votre premier bien immobilier.</p>
+                    <a href="#" class="mt-4 inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Ajouter un bien
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Données pour les graphiques
+const typeData = {
+    labels: [{% for item in properties_by_type %}'{{ item.property_type|capfirst }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    data: [{% for item in properties_by_type %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}]
+};
+
+const cityData = {
+    labels: [{% for item in properties_by_city %}'{{ item.city }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+    data: [{% for item in properties_by_city %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}]
+};
+
+// Graphique des types
+const typeCtx = document.getElementById('typeChart').getContext('2d');
+const typeChart = new Chart(typeCtx, {
+    type: 'bar',
+    data: {
+        labels: typeData.labels,
+        datasets: [{
+            label: 'Nombre de biens',
+            data: typeData.data,
+            backgroundColor: [
+                '#3b82f6',
+                '#10b981',
+                '#f59e0b',
+                '#ef4444',
+                '#8b5cf6'
+            ],
+            borderRadius: 8
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                display: false
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+// Graphique des villes
+const cityCtx = document.getElementById('cityChart').getContext('2d');
+const cityChart = new Chart(cityCtx, {
+    type: 'doughnut',
+    data: {
+        labels: cityData.labels,
+        datasets: [{
+            data: cityData.data,
+            backgroundColor: [
+                '#10b981',
+                '#3b82f6',
+                '#f59e0b',
+                '#ef4444',
+                '#8b5cf6',
+                '#06b6d4'
+            ],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: {
+                    padding: 15,
+                    usePointStyle: true
+                }
+            }
+        }
+    }
+});
+
+// Fonction d'export
+function exportProperties() {
+    showToast('Export en cours...', 'info');
+    // Implémentation de l'export
+}
+</script>
+{% endblock %}
