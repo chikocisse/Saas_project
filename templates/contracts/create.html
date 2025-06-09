@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nouveau Contrat - Seyni Properties{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b border-gray-200 mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-2">
+                        <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Dashboard</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <a href="{% url 'contracts:list' %}" class="hover:text-blue-600">Contrats</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <span class="text-gray-900">Nouveau</span>
+                    </nav>
+                    <h1 class="text-3xl font-bold text-gray-900">
+                        <i class="fas fa-plus text-green-600 mr-2"></i>
+                        Nouveau Contrat
+                    </h1>
+                    <p class="text-gray-600 mt-1">Création d'un nouveau contrat de location</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{% url 'contracts:list' %}" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-arrow-left mr-2"></i>Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-green-500 to-green-600">
+                <h2 class="text-xl font-semibold text-white">
+                    <i class="fas fa-file-contract mr-2"></i>
+                    Informations du contrat
+                </h2>
+            </div>
+            
+            <form method="POST" class="p-6">
+                {% csrf_token %}
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Informations du bien -->
+                    <div class="space-y-6">
+                        <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Bien immobilier</h3>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Propriété *
+                            </label>
+                            <select name="property_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                                <option value="">Sélectionner une propriété</option>
+                                {% for property in available_properties %}
+                                <option value="{{ property.id }}">
+                                    {{ property.name }} (ID: {{ property.id }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Loyer mensuel (FCFA) *
+                            </label>
+                            <input type="number" name="monthly_rent" min="0" step="1000" required
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500"
+                                   placeholder="250000">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Charges mensuelles (FCFA)
+                            </label>
+                            <input type="number" name="monthly_charges" min="0" step="1000"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500"
+                                   placeholder="25000">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Dépôt de garantie (FCFA) *
+                            </label>
+                            <input type="number" name="security_deposit" min="0" step="1000" required
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500"
+                                   placeholder="500000">
+                        </div>
+                    </div>
+                    
+                    <!-- Informations du locataire et contrat -->
+                    <div class="space-y-6">
+                        <h3 class="text-lg font-semibold text-gray-800 border-b pb-2">Locataire et conditions</h3>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Locataire *
+                            </label>
+                            <select name="tenant_id" required class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                                <option value="">Sélectionner un locataire</option>
+                                {% for tenant in available_tenants %}
+                                <option value="{{ tenant.id }}">
+                                    {{ tenant.user.get_full_name }} - {{ tenant.user.email }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Date de début *
+                            </label>
+                            <input type="date" name="start_date" required
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Date de fin *
+                            </label>
+                            <input type="date" name="end_date" required
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Statut
+                            </label>
+                            <select name="status" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500">
+                                <option value="active" selected>Actif</option>
+                                <option value="draft">Brouillon</option>
+                                <option value="pending">En attente</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Conditions particulières -->
+                <div class="mt-8">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Conditions particulières
+                    </label>
+                    <textarea name="special_conditions" rows="4" 
+                              class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-green-500"
+                              placeholder="Clauses spéciales, restrictions, etc."></textarea>
+                </div>
+                
+                <!-- Boutons d'action -->
+                <div class="mt-8 flex justify-end space-x-4">
+                    <a href="{% url 'contracts:list' %}" 
+                       class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                        Annuler
+                    </a>
+                    <button type="submit" 
+                            class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Créer le contrat
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-calcul de la date de fin
+document.addEventListener('DOMContentLoaded', function() {
+    const startDateInput = document.querySelector('input[name="start_date"]');
+    const endDateInput = document.querySelector('input[name="end_date"]');
+    
+    // Définir la date de début par défaut à aujourd'hui
+    const today = new Date().toISOString().split('T')[0];
+    startDateInput.value = today;
+    startDateInput.min = today;
+    
+    // Calculer automatiquement la date de fin (1 an par défaut)
+    function calculateEndDate() {
+        if (startDateInput.value) {
+            const startDate = new Date(startDateInput.value);
+            const endDate = new Date(startDate);
+            endDate.setFullYear(startDate.getFullYear() + 1);
+            endDateInput.value = endDate.toISOString().split('T')[0];
+        }
+    }
+    
+    // Calculer la date de fin quand on change la date de début
+    startDateInput.addEventListener('change', calculateEndDate);
+    
+    // Calculer la date de fin initiale
+    calculateEndDate();
+    
+    // Validation que la date de fin est après la date de début
+    endDateInput.addEventListener('change', function() {
+        if (startDateInput.value && endDateInput.value) {
+            if (new Date(endDateInput.value) <= new Date(startDateInput.value)) {
+                alert('La date de fin doit être postérieure à la date de début');
+                calculateEndDate();
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

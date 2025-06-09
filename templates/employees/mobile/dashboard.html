@@ -1,0 +1,722 @@
+<!-- templates/employees/mobile/dashboard.html - VERSION CORRIGÉE -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#23456b">
+    
+    <title>Dashboard - Seyni Employés</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="{% url 'employees:pwa_manifest' %}">
+    
+    <!-- Icons -->
+    <link rel="apple-touch-icon" href="/static/img/icon-192.png">
+    <link rel="icon" href="/static/img/favicon.ico">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'seyni-primary': '#a25946',
+                        'seyni-secondary': '#23456b',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- CSS personnalisé pour mobile -->
+    <style>
+        /* PWA et mobile optimizations */
+        body {
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+        }
+        
+        .safe-area {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .card-shadow {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .btn-ripple {
+            position: relative;
+            overflow: hidden;
+            transform: translate3d(0, 0, 0);
+        }
+        
+        .btn-ripple::before {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.5);
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+        
+        .btn-ripple:active::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .priority-urgent { border-left: 4px solid #EF4444; }
+        .priority-haute { border-left: 4px solid #F59E0B; }
+        .priority-normale { border-left: 4px solid #a25946; }
+        .priority-basse { border-left: 4px solid #10B981; }
+        
+        .status-planifie { background: #FEF3C7; color: #92400E; }
+        .status-en_cours { background: #FED7AA; color: #9A3412; }
+        .status-complete { background: #D1FAE5; color: #065F46; }
+        .status-assigne { background: #E0E7FF; color: #23456b; }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 safe-area">
+    <!-- Header fixe -->
+    <header class="gradient-bg text-white sticky top-0 z-50 shadow-lg">
+        <div class="px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-user-hard-hat text-xl"></i>
+                    <div>
+                        <h1 class="font-bold text-lg">Seyni Properties</h1>
+                        <p class="text-blue-200 text-sm">{{ employee_name }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <!-- Indicateur de connexion -->
+                    <div id="connection-status" class="w-3 h-3 rounded-full bg-green-400"></div>
+                    
+                    <!-- Menu burger -->
+                    <button id="menu-toggle" class="p-2 rounded-lg hover:bg-black hover:bg-opacity-20 transition-colors">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu slide -->
+    <div id="slide-menu" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="fixed right-0 top-0 h-full w-80 bg-white shadow-xl transform translate-x-full transition-transform duration-300">
+            <div class="p-4 gradient-bg text-white">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold">Menu</h3>
+                    <button id="menu-close" class="p-2">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <nav class="p-4">
+                <a href="{% url 'employees:my_tasks_mobile' %}" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-tasks" style="color: #a25946;"></i>
+                    <span>Mes tâches</span>
+                </a>
+                {% if user.user_type == 'technicien' %}
+                <a href="{% url 'employees:my_interventions_mobile' %}" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-tools" style="color: #a25946;"></i>
+                    <span>Interventions</span>
+                </a>
+                {% endif %}
+                <a href="{% url 'employees:my_schedule_mobile' %}" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-lg">
+                    <i class="fas fa-calendar-alt" style="color: #a25946;"></i>
+                    <span>Planning</span>
+                </a>
+                <hr class="my-4">
+                <a href="/accounts/logout/" class="flex items-center space-x-3 p-3 hover:bg-gray-100 rounded-lg text-red-600">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Déconnexion</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="p-4 pb-20">
+        <!-- Statistiques rapides -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: rgba(162, 89, 70, 0.1);">
+                        <i class="fas fa-tasks text-xl" style="color: #a25946;"></i>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.tasks_today }}</p>
+                        <p class="text-sm text-gray-600">Tâches aujourd'hui</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.tasks_in_progress }}</p>
+                        <p class="text-sm text-gray-600">En cours</p>
+                    </div>
+                </div>
+            </div>
+            
+            {% if user.user_type == 'technicien' %}
+            <div class="bg-white rounded-xl p-4 card-shadow">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 rounded-lg flex items-center justify-center" style="background-color: rgba(35, 69, 107, 0.1);">
+                        <i class="fas fa-tools text-xl" style="color: #23456b;"></i>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.interventions_assigned }}</p>
+                        <p class="text-sm text-gray-600">Interventions</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if stats.urgent_items > 0 %}
+            <div class="bg-white rounded-xl p-4 card-shadow border-l-4 border-red-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.urgent_items }}</p>
+                        <p class="text-sm text-gray-600">Urgent</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-900 mb-3">Actions rapides</h2>
+            <div class="grid grid-cols-2 gap-3">
+                <a href="{% url 'employees:my_tasks_mobile' %}" 
+                   class="bg-white rounded-xl p-4 card-shadow flex flex-col items-center justify-center space-y-2 btn-ripple active:scale-95 transition-transform">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center" style="background-color: rgba(162, 89, 70, 0.1);">
+                        <i class="fas fa-list text-xl" style="color: #a25946;"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Mes tâches</span>
+                </a>
+                
+                {% if user.user_type == 'technicien' %}
+                <a href="{% url 'employees:my_interventions_mobile' %}" 
+                   class="bg-white rounded-xl p-4 card-shadow flex flex-col items-center justify-center space-y-2 btn-ripple active:scale-95 transition-transform">
+                    <div class="w-14 h-14 rounded-full flex items-center justify-center" style="background-color: rgba(35, 69, 107, 0.1);">
+                        <i class="fas fa-wrench text-xl" style="color: #23456b;"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Interventions</span>
+                </a>
+                {% endif %}
+                
+                <a href="{% url 'employees:my_schedule_mobile' %}" 
+                   class="bg-white rounded-xl p-4 card-shadow flex flex-col items-center justify-center space-y-2 btn-ripple active:scale-95 transition-transform">
+                    <div class="w-14 h-14 bg-green-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-calendar text-green-600 text-xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Planning</span>
+                </a>
+                
+                <button onclick="refreshData()" 
+                        class="bg-white rounded-xl p-4 card-shadow flex flex-col items-center justify-center space-y-2 btn-ripple active:scale-95 transition-transform">
+                    <div class="w-14 h-14 bg-purple-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-sync-alt text-purple-600 text-xl"></i>
+                    </div>
+                    <span class="text-sm font-medium text-gray-700">Actualiser</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tâches d'aujourd'hui -->
+        {% if today_tasks %}
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-bold text-gray-900">Aujourd'hui</h2>
+                <a href="{% url 'employees:my_tasks_mobile' %}" class="text-sm font-medium" style="color: #a25946;">
+                    Voir tout <i class="fas fa-chevron-right text-xs"></i>
+                </a>
+            </div>
+            
+            <div class="space-y-3">
+                {% for task in today_tasks|slice:":3" %}
+                <div class="bg-white rounded-xl p-4 card-shadow priority-{{ task.priorite }}">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <h3 class="font-medium text-gray-900 mb-1">{{ task.titre }}</h3>
+                            <p class="text-sm text-gray-600 mb-2">{{ task.description|truncatechars:50 }}</p>
+                            
+                            <div class="flex items-center space-x-4 text-xs text-gray-500">
+                                <span class="flex items-center">
+                                    <i class="fas fa-clock mr-1"></i>
+                                    {{ task.date_prevue|date:"H:i" }}
+                                </span>
+                                {% if task.bien %}
+                                <span class="flex items-center">
+                                    <i class="fas fa-map-marker-alt mr-1"></i>
+                                    {{ task.bien.name|truncatechars:15 }}
+                                </span>
+                                {% endif %}
+                                {% if task.duree_estimee %}
+                                <span class="flex items-center">
+                                    <i class="fas fa-stopwatch mr-1"></i>
+                                    {{ task.duree_estimee }}min
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-col items-end space-y-2">
+                            <span class="status-{{ task.statut }} px-2 py-1 rounded-full text-xs font-medium">
+                                {{ task.get_statut_display }}
+                            </span>
+                            
+                            {% if task.statut == 'planifie' %}
+                            <button onclick="startTask({{ task.id }})" 
+                                    class="text-white px-3 py-1 rounded-lg text-xs font-medium btn-ripple" style="background-color: #a25946;">
+                                Démarrer
+                            </button>
+                            {% elif task.statut == 'en_cours' %}
+                            <a href="{% url 'employees:task_detail_mobile' task.id %}" 
+                               class="bg-green-600 text-white px-3 py-1 rounded-lg text-xs font-medium">
+                                Terminer
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Interventions urgentes -->
+        {% if my_interventions %}
+        <div class="mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-bold text-gray-900">Interventions</h2>
+                <a href="{% url 'employees:my_interventions_mobile' %}" class="text-sm font-medium" style="color: #23456b;">
+                    Voir tout <i class="fas fa-chevron-right text-xs"></i>
+                </a>
+            </div>
+            
+            <div class="space-y-3">
+                {% for intervention in my_interventions|slice:":2" %}
+                <div class="bg-white rounded-xl p-4 card-shadow priority-{{ intervention.priorite }}">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-2">
+                                <span class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-mono">
+                                    {{ intervention.numero_intervention }}
+                                </span>
+                                {% if intervention.priorite == 'urgente' %}
+                                <span class="bg-red-100 text-red-700 px-2 py-1 rounded text-xs font-medium">
+                                    URGENT
+                                </span>
+                                {% endif %}
+                            </div>
+                            
+                            <h3 class="font-medium text-gray-900 mb-1">{{ intervention.titre }}</h3>
+                            <p class="text-sm text-gray-600 mb-2">{{ intervention.bien.name }}</p>
+                            
+                            <div class="flex items-center space-x-4 text-xs text-gray-500">
+                                <span>{{ intervention.get_type_intervention_display }}</span>
+                                <span>{{ intervention.date_signalement|date:"d/m H:i" }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="flex flex-col items-end space-y-2">
+                            <span class="status-{{ intervention.statut }} px-2 py-1 rounded-full text-xs font-medium">
+                                {{ intervention.get_statut_display }}
+                            </span>
+                            
+                            {% if intervention.statut == 'assigne' %}
+                            <button onclick="startIntervention({{ intervention.id }})" 
+                                    class="text-white px-3 py-1 rounded-lg text-xs font-medium btn-ripple" style="background-color: #23456b;">
+                                Démarrer
+                            </button>
+                            {% elif intervention.statut == 'en_cours' %}
+                            <a href="{% url 'employees:intervention_detail_mobile' intervention.id %}" 
+                               class="bg-green-600 text-white px-3 py-1 rounded-lg text-xs font-medium">
+                                Terminer
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Prochaines tâches -->
+        {% if upcoming_tasks %}
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-900 mb-3">À venir</h2>
+            <div class="bg-white rounded-xl card-shadow">
+                {% for task in upcoming_tasks %}
+                <div class="p-4 {% if not forloop.last %}border-b border-gray-100{% endif %}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <h4 class="font-medium text-gray-900">{{ task.titre }}</h4>
+                            <p class="text-sm text-gray-600">{{ task.date_prevue|date:"l d/m" }} à {{ task.date_prevue|date:"H:i" }}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded text-xs" style="background-color: rgba(162, 89, 70, 0.1); color: #a25946;">
+                            {{ task.get_priorite_display }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </main>
+
+    <!-- Navigation bottom fixe -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 safe-area">
+        <div class="grid grid-cols-4 py-2">
+            <a href="{% url 'employees:employee_dashboard_mobile' %}" 
+               class="flex flex-col items-center justify-center py-2" style="color: #a25946;">
+                <i class="fas fa-home text-xl mb-1"></i>
+                <span class="text-xs">Accueil</span>
+            </a>
+            
+            <a href="{% url 'employees:my_tasks_mobile' %}" 
+               class="flex flex-col items-center justify-center py-2 text-gray-500 hover:text-blue-600">
+                <i class="fas fa-tasks text-xl mb-1"></i>
+                <span class="text-xs">Tâches</span>
+            </a>
+            
+            {% if user.user_type == 'technicien' %}
+            <a href="{% url 'employees:my_interventions_mobile' %}" 
+               class="flex flex-col items-center justify-center py-2 text-gray-500 hover:text-blue-600">
+                <i class="fas fa-tools text-xl mb-1"></i>
+                <span class="text-xs">Maintenance</span>
+            </a>
+            {% endif %}
+            
+            <a href="{% url 'employees:my_schedule_mobile' %}" 
+               class="flex flex-col items-center justify-center py-2 text-gray-500 hover:text-blue-600">
+                <i class="fas fa-calendar-alt text-xl mb-1"></i>
+                <span class="text-xs">Planning</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Toast notifications -->
+    <div id="toast-container" class="fixed top-20 left-4 right-4 z-50"></div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-xl p-6 flex flex-col items-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+            <p class="text-gray-700">Chargement...</p>
+        </div>
+    </div>
+
+    <script>
+        // ===== PWA Installation =====
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallPrompt();
+        });
+        
+        function showInstallPrompt() {
+            if (deferredPrompt) {
+                const installBanner = document.createElement('div');
+                installBanner.className = 'fixed top-16 left-4 right-4 text-white p-4 rounded-xl shadow-lg z-40 flex items-center justify-between';
+                installBanner.style.backgroundColor = '#23456b';
+                installBanner.innerHTML = `
+                    <div>
+                        <p class="font-medium">Installer l'application</p>
+                        <p class="text-sm opacity-80">Accès rapide depuis votre écran d'accueil</p>
+                    </div>
+                    <div class="flex space-x-2">
+                        <button onclick="installPWA()" class="bg-white px-3 py-1 rounded-lg text-sm font-medium" style="color: #23456b;">
+                            Installer
+                        </button>
+                        <button onclick="dismissInstall()" class="text-white opacity-80 p-1">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(installBanner);
+                window.installBanner = installBanner;
+            }
+        }
+        
+        function installPWA() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((result) => {
+                    if (result.outcome === 'accepted') {
+                        showToast('Application installée !', 'success');
+                    }
+                    deferredPrompt = null;
+                    dismissInstall();
+                });
+            }
+        }
+        
+        function dismissInstall() {
+            if (window.installBanner) {
+                window.installBanner.remove();
+            }
+        }
+
+        // ===== Menu mobile =====
+        const menuToggle = document.getElementById('menu-toggle');
+        const menuClose = document.getElementById('menu-close');
+        const slideMenu = document.getElementById('slide-menu');
+        const menuContent = slideMenu.querySelector('div:last-child');
+        
+        menuToggle.addEventListener('click', () => {
+            slideMenu.classList.remove('hidden');
+            setTimeout(() => {
+                menuContent.classList.remove('translate-x-full');
+            }, 10);
+        });
+        
+        function closeMenu() {
+            menuContent.classList.add('translate-x-full');
+            setTimeout(() => {
+                slideMenu.classList.add('hidden');
+            }, 300);
+        }
+        
+        menuClose.addEventListener('click', closeMenu);
+        slideMenu.addEventListener('click', (e) => {
+            if (e.target === slideMenu) closeMenu();
+        });
+
+        // ===== Actions AJAX =====
+        async function startTask(taskId) {
+            try {
+                showLoading(true);
+                const response = await fetch(`/employees/mobile/tasks/${taskId}/start/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error, 'error');
+                }
+            } catch (error) {
+                showToast('Erreur de connexion', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function startIntervention(interventionId) {
+            try {
+                showLoading(true);
+                const response = await fetch(`/employees/mobile/interventions/${interventionId}/start/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showToast(data.error, 'error');
+                }
+            } catch (error) {
+                showToast('Erreur de connexion', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ===== Fonctions utilitaires =====
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-green-600',
+                error: 'bg-red-600',
+                info: '#23456b',
+                warning: '#a25946'
+            };
+            
+            const bgColor = colors[type].startsWith('bg-') ? colors[type] : '';
+            const customColor = !colors[type].startsWith('bg-') ? colors[type] : null;
+            
+            toast.className = `${bgColor} text-white p-4 rounded-xl shadow-lg mb-3 transform translate-x-full transition-transform duration-300`;
+            if (customColor) {
+                toast.style.backgroundColor = customColor;
+            }
+            toast.textContent = message;
+            
+            document.getElementById('toast-container').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-x-full');
+            }, 100);
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        function showLoading(show) {
+            const overlay = document.getElementById('loading-overlay');
+            if (show) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // ===== Actualisation des données =====
+        async function refreshData() {
+            try {
+                showLoading(true);
+                showToast('Actualisation...', 'info');
+                
+                // Simulation d'actualisation
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                location.reload();
+            } catch (error) {
+                showToast('Erreur lors de l\'actualisation', 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        // ===== Gestion de la connexion =====
+        function updateConnectionStatus() {
+            const statusIndicator = document.getElementById('connection-status');
+            if (navigator.onLine) {
+                statusIndicator.className = 'w-3 h-3 rounded-full bg-green-400';
+            } else {
+                statusIndicator.className = 'w-3 h-3 rounded-full bg-red-400';
+            }
+        }
+        
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+        
+        // ===== Service Worker Registration =====
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/employees/mobile/sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+        
+        // ===== Gestion des gestes tactiles =====
+        let startY = 0;
+        let currentY = 0;
+        let pullToRefreshTriggered = false;
+        
+        document.addEventListener('touchstart', (e) => {
+            startY = e.touches[0].pageY;
+        });
+        
+        document.addEventListener('touchmove', (e) => {
+            currentY = e.touches[0].pageY;
+            
+            // Pull to refresh
+            if (startY < currentY && window.scrollY === 0 && currentY - startY > 100) {
+                if (!pullToRefreshTriggered) {
+                    pullToRefreshTriggered = true;
+                    refreshData();
+                }
+            }
+        });
+        
+        document.addEventListener('touchend', () => {
+            pullToRefreshTriggered = false;
+        });
+        
+        // ===== Initialisation =====
+        document.addEventListener('DOMContentLoaded', () => {
+            updateConnectionStatus();
+            
+            // Masquer l'écran de chargement initial après 500ms
+            setTimeout(() => {
+                const initialLoader = document.getElementById('initial-loader');
+                if (initialLoader) {
+                    initialLoader.classList.add('opacity-0');
+                    setTimeout(() => initialLoader.remove(), 300);
+                }
+            }, 500);
+        });
+        
+        // ===== Prévenir le zoom accidentel =====
+        document.addEventListener('gesturestart', function (e) {
+            e.preventDefault();
+        });
+        
+        document.addEventListener('gesturechange', function (e) {
+            e.preventDefault();
+        });
+        
+        document.addEventListener('gestureend', function (e) {
+            e.preventDefault();
+        });
+    </script>
+</body>
+</html>

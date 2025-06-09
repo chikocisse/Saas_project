@@ -1,0 +1,863 @@
+<!-- templates/employees/tasks_management.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des Tâches - Manager{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- En-tête avec statistiques -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">🛠️ Gestion des Tâches</h1>
+            <p class="text-muted">Validation et suivi des tâches des employés</p>
+        </div>
+        
+        <!-- Boutons d'actions -->
+        <div>
+            <button class="btn btn-primary" onclick="openQuickTaskModal()">
+                <i class="fas fa-plus"></i> Nouvelle Tâche
+            </button>
+            <a href="{% url 'employees:planning' %}" class="btn btn-outline-info">
+                <i class="fas fa-calendar-alt"></i> Planning
+            </a>
+        </div>
+    </div>
+
+    <!-- Cartes de statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <div class="text-warning mb-2">
+                        <i class="fas fa-clock fa-2x"></i>
+                    </div>
+                    <h4 class="card-title text-warning">{{ stats.pending_validation }}</h4>
+                    <p class="card-text">En attente de validation</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-danger">
+                <div class="card-body text-center">
+                    <div class="text-danger mb-2">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                    <h4 class="card-title text-danger">{{ stats.overdue_tasks }}</h4>
+                    <p class="card-text">Tâches en retard</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <div class="text-success mb-2">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                    <h4 class="card-title text-success">{{ stats.completed_today }}</h4>
+                    <p class="card-text">Terminées aujourd'hui</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <div class="text-info mb-2">
+                        <i class="fas fa-tasks fa-2x"></i>
+                    </div>
+                    <h4 class="card-title text-info">{{ stats.total_active }}</h4>
+                    <p class="card-text">Tâches actives</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Onglets -->
+    <ul class="nav nav-tabs" id="tasksTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="validation-tab" data-bs-toggle="tab" data-bs-target="#validation" type="button" role="tab">
+                <i class="fas fa-clock text-warning"></i> À Valider <span class="badge bg-warning">{{ stats.pending_validation }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="overdue-tab" data-bs-toggle="tab" data-bs-target="#overdue" type="button" role="tab">
+                <i class="fas fa-exclamation-triangle text-danger"></i> En Retard <span class="badge bg-danger">{{ stats.overdue_tasks }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="all-tasks-tab" data-bs-toggle="tab" data-bs-target="#all-tasks" type="button" role="tab">
+                <i class="fas fa-list"></i> Toutes les Tâches
+            </button>
+        </li>
+    </ul>
+
+    <!-- Contenu des onglets -->
+    <div class="tab-content" id="tasksTabsContent">
+        
+        <!-- Tâches en attente de validation -->
+        <div class="tab-pane fade show active" id="validation" role="tabpanel">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-clock"></i> Tâches en attente de validation
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if pending_validation %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tâche</th>
+                                        <th>Employé</th>
+                                        <th>Bien</th>
+                                        <th>Terminée le</th>
+                                        <th>Temps passé</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in pending_validation %}
+                                    <tr>
+                                        <td>
+                                            <div>
+                                                <strong>{{ task.titre }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ task.get_type_tache_display }}</small>
+                                                {% if task.priorite == 'urgente' %}
+                                                    <span class="badge bg-danger ms-1">Urgent</span>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="avatar-sm me-2">
+                                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                                                        {{ task.assigne_a.first_name|first }}{{ task.assigne_a.last_name|first }}
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <strong>{{ task.assigne_a.get_full_name }}</strong>
+                                                    <br>
+                                                    <small class="text-muted">{{ task.assigne_a.get_user_type_display }}</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if task.bien %}
+                                                <strong>{{ task.bien.name }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ task.bien.neighborhood }}</small>
+                                            {% else %}
+                                                <span class="text-muted">Tâche générale</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <strong>{{ task.date_fin|date:"d/m/Y H:i" }}</strong>
+                                            <br>
+                                            <small class="text-muted">il y a {{ task.date_fin|timesince }}</small>
+                                        </td>
+                                        <td>
+                                            {% if task.temps_passe %}
+                                                <span class="badge bg-info">{{ task.temps_passe }} min</span>
+                                            {% else %}
+                                                <span class="text-muted">Non renseigné</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-info" onclick="viewTaskDetails({{ task.id }})">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-success" onclick="validateTask({{ task.id }})">
+                                                    <i class="fas fa-check"></i> Valider
+                                                </button>
+                                                <button class="btn btn-sm btn-warning" onclick="rejectTask({{ task.id }})">
+                                                    <i class="fas fa-times"></i> Refuser
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                            <h5>Aucune tâche en attente de validation</h5>
+                            <p class="text-muted">Toutes les tâches ont été traitées !</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Tâches en retard -->
+        <div class="tab-pane fade" id="overdue" role="tabpanel">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Tâches en retard
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    {% if overdue_tasks %}
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tâche</th>
+                                        <th>Employé</th>
+                                        <th>Date prévue</th>
+                                        <th>Retard</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for task in overdue_tasks %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ task.titre }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ task.get_type_tache_display }}</small>
+                                        </td>
+                                        <td>{{ task.assigne_a.get_full_name }}</td>
+                                        <td>
+                                            <strong class="text-danger">{{ task.date_prevue|date:"d/m/Y H:i" }}</strong>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-danger">{{ task.date_prevue|timesince }} de retard</span>
+                                        </td>
+                                        <td>
+                                            {% if task.statut == 'planifie' %}
+                                                <span class="badge bg-secondary">Pas démarrée</span>
+                                            {% elif task.statut == 'en_cours' %}
+                                                <span class="badge bg-warning">En cours</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group" role="group">
+                                                <button class="btn btn-sm btn-outline-info" onclick="viewTaskDetails({{ task.id }})">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-sm btn-warning" onclick="reassignTask({{ task.id }})">
+                                                    <i class="fas fa-user-plus"></i> Réassigner
+                                                </button>
+                                                <button class="btn btn-sm btn-outline-secondary" onclick="postponeTask({{ task.id }})">
+                                                    <i class="fas fa-clock"></i> Reporter
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-thumbs-up fa-3x text-success mb-3"></i>
+                            <h5>Aucune tâche en retard</h5>
+                            <p class="text-muted">Toutes les tâches sont à jour !</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Toutes les tâches -->
+        <div class="tab-pane fade" id="all-tasks" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-list"></i> Toutes les tâches
+                        </h5>
+                        <div>
+                            <select class="form-select form-select-sm" id="statusFilter" onchange="filterTasks()">
+                                <option value="">Tous les statuts</option>
+                                <option value="planifie">Planifiées</option>
+                                <option value="en_cours">En cours</option>
+                                <option value="en_attente_validation">En attente validation</option>
+                                <option value="complete">Terminées</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="allTasksContainer">
+                        <!-- Le contenu sera chargé via AJAX -->
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Chargement...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de validation de tâche -->
+<div class="modal fade" id="validateTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-check-circle"></i> Valider la tâche
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="taskValidationDetails"></div>
+                <form id="validateTaskForm">
+                    <div class="mb-3">
+                        <label class="form-label">Note de validation (optionnelle)</label>
+                        <textarea class="form-control" name="validation_note" rows="3" placeholder="Commentaires sur le travail effectué..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmValidation()">
+                    <i class="fas fa-check"></i> Valider la tâche
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de rejet de tâche -->
+<div class="modal fade" id="rejectTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> Refuser la tâche
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="taskRejectionDetails"></div>
+                <form id="rejectTaskForm">
+                    <div class="mb-3">
+                        <label class="form-label">Raison du refus <span class="text-danger">*</span></label>
+                        <textarea class="form-control" name="rejection_reason" rows="3" placeholder="Expliquez pourquoi la tâche doit être refaite..." required></textarea>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        L'employé sera notifié et la tâche repassera en statut "En cours".
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-warning" onclick="confirmRejection()">
+                    <i class="fas fa-times"></i> Refuser la tâche
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de réassignation -->
+<div class="modal fade" id="reassignTaskModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-user-plus"></i> Réassigner la tâche
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="taskReassignDetails"></div>
+                <form id="reassignTaskForm">
+                    <div class="mb-3">
+                        <label class="form-label">Nouvel employé <span class="text-danger">*</span></label>
+                        <select class="form-select" name="new_employee_id" required>
+                            <option value="">Sélectionner un employé...</option>
+                        </select>
+                    </div>
+                    <div id="employeeAvailability" class="mt-3"></div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-info" onclick="confirmReassignment()">
+                    <i class="fas fa-user-plus"></i> Réassigner
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de détails de tâche -->
+<div class="modal fade" id="taskDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle"></i> Détails de la tâche
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="taskDetailsContent">
+                    <!-- Contenu chargé via AJAX -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables globales
+let currentTaskId = null;
+
+// Fonction pour voir les détails d'une tâche
+function viewTaskDetails(taskId) {
+    currentTaskId = taskId;
+    
+    // Charger les détails via AJAX
+    fetch(`/api/tasks/${taskId}/details/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('taskDetailsContent').innerHTML = generateTaskDetailsHTML(data.task);
+                new bootstrap.Modal(document.getElementById('taskDetailsModal')).show();
+            } else {
+                showAlert('Erreur lors du chargement des détails', 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showAlert('Erreur de communication', 'danger');
+        });
+}
+
+// Fonction pour valider une tâche
+function validateTask(taskId) {
+    currentTaskId = taskId;
+    
+    // Charger les détails pour la validation
+    fetch(`/api/tasks/${taskId}/details/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const task = data.task;
+                document.getElementById('taskValidationDetails').innerHTML = `
+                    <div class="mb-3">
+                        <h6><strong>${task.titre}</strong></h6>
+                        <p><strong>Employé:</strong> ${task.employee_name}</p>
+                        <p><strong>Terminée le:</strong> ${task.completion_date}</p>
+                        ${task.commentaire ? `<p><strong>Commentaire employé:</strong> ${task.commentaire}</p>` : ''}
+                        ${task.temps_passe ? `<p><strong>Temps passé:</strong> ${task.temps_passe} minutes</p>` : ''}
+                    </div>
+                `;
+                new bootstrap.Modal(document.getElementById('validateTaskModal')).show();
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showAlert('Erreur de communication', 'danger');
+        });
+}
+
+// Fonction pour refuser une tâche
+function rejectTask(taskId) {
+    currentTaskId = taskId;
+    
+    // Charger les détails pour le rejet
+    fetch(`/api/tasks/${taskId}/details/`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const task = data.task;
+                document.getElementById('taskRejectionDetails').innerHTML = `
+                    <div class="mb-3">
+                        <h6><strong>${task.titre}</strong></h6>
+                        <p><strong>Employé:</strong> ${task.employee_name}</p>
+                        <p><strong>Terminée le:</strong> ${task.completion_date}</p>
+                    </div>
+                `;
+                new bootstrap.Modal(document.getElementById('rejectTaskModal')).show();
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showAlert('Erreur de communication', 'danger');
+        });
+}
+
+// Fonction pour réassigner une tâche
+function reassignTask(taskId) {
+    currentTaskId = taskId;
+    
+    // Charger les détails et la liste des employés
+    Promise.all([
+        fetch(`/api/tasks/${taskId}/details/`),
+        fetch('/api/employees/available/')
+    ])
+    .then(responses => Promise.all(responses.map(r => r.json())))
+    .then(([taskData, employeesData]) => {
+        if (taskData.success && employeesData.employees) {
+            const task = taskData.task;
+            
+            // Afficher les détails de la tâche
+            document.getElementById('taskReassignDetails').innerHTML = `
+                <div class="mb-3">
+                    <h6><strong>${task.titre}</strong></h6>
+                    <p><strong>Actuellement assigné à:</strong> ${task.employee_name}</p>
+                    <p><strong>Statut:</strong> ${task.status_display}</p>
+                </div>
+            `;
+            
+            // Remplir la liste des employés
+            const select = document.querySelector('#reassignTaskForm select[name="new_employee_id"]');
+            select.innerHTML = '<option value="">Sélectionner un employé...</option>';
+            
+            employeesData.employees.forEach(emp => {
+                const option = document.createElement('option');
+                option.value = emp.id;
+                option.textContent = `${emp.name} (${emp.active_tasks} tâches actives)`;
+                
+                // Ajouter une classe selon la charge de travail
+                if (emp.workload === 'heavy') {
+                    option.style.color = '#dc3545';
+                } else if (emp.workload === 'normal') {
+                    option.style.color = '#fd7e14';
+                } else {
+                    option.style.color = '#198754';
+                }
+                
+                select.appendChild(option);
+            });
+            
+            new bootstrap.Modal(document.getElementById('reassignTaskModal')).show();
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showAlert('Erreur de communication', 'danger');
+    });
+}
+
+// Confirmation de validation
+function confirmValidation() {
+    if (!currentTaskId) return;
+    
+    const formData = new FormData(document.getElementById('validateTaskForm'));
+    
+    fetch(`/employees/tasks/${currentTaskId}/validate/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('validateTaskModal')).hide();
+            location.reload(); // Recharger la page pour voir les changements
+        } else {
+            showAlert(data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showAlert('Erreur de communication', 'danger');
+    });
+}
+
+// Confirmation de rejet
+function confirmRejection() {
+    if (!currentTaskId) return;
+    
+    const form = document.getElementById('rejectTaskForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    const formData = new FormData(form);
+    
+    fetch(`/employees/tasks/${currentTaskId}/reject/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, 'warning');
+            bootstrap.Modal.getInstance(document.getElementById('rejectTaskModal')).hide();
+            location.reload();
+        } else {
+            showAlert(data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showAlert('Erreur de communication', 'danger');
+    });
+}
+
+// Confirmation de réassignation
+function confirmReassignment() {
+    if (!currentTaskId) return;
+    
+    const form = document.getElementById('reassignTaskForm');
+    if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+    }
+    
+    const formData = new FormData(form);
+    
+    fetch(`/employees/tasks/${currentTaskId}/reassign/`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert(data.message, 'info');
+            bootstrap.Modal.getInstance(document.getElementById('reassignTaskModal')).hide();
+            location.reload();
+        } else {
+            showAlert(data.error, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showAlert('Erreur de communication', 'danger');
+    });
+}
+
+// Fonction pour charger toutes les tâches
+function loadAllTasks(status = '') {
+    const container = document.getElementById('allTasksContainer');
+    container.innerHTML = `
+        <div class="text-center py-4">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Chargement...</span>
+            </div>
+        </div>
+    `;
+    
+    const url = `/api/tasks/management/?status=${status}`;
+    
+    fetch(url)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                container.innerHTML = generateAllTasksHTML(data.tasks);
+            } else {
+                container.innerHTML = '<div class="alert alert-warning">Erreur lors du chargement des tâches</div>';
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            container.innerHTML = '<div class="alert alert-danger">Erreur de communication</div>';
+        });
+}
+
+// Filtrer les tâches
+function filterTasks() {
+    const status = document.getElementById('statusFilter').value;
+    loadAllTasks(status);
+}
+
+// Générer le HTML pour toutes les tâches
+function generateAllTasksHTML(tasks) {
+    if (tasks.length === 0) {
+        return '<div class="text-center py-4"><p class="text-muted">Aucune tâche trouvée</p></div>';
+    }
+    
+    let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-light"><tr>';
+    html += '<th>Tâche</th><th>Employé</th><th>Statut</th><th>Date prévue</th><th>Actions</th>';
+    html += '</tr></thead><tbody>';
+    
+    tasks.forEach(task => {
+        const statusBadge = getStatusBadge(task.status);
+        const priorityBadge = task.priority === 'urgente' ? '<span class="badge bg-danger ms-1">Urgent</span>' : '';
+        
+        html += `
+            <tr>
+                <td>
+                    <strong>${task.title}</strong><br>
+                    <small class="text-muted">${task.type_display}</small>
+                    ${priorityBadge}
+                </td>
+                <td>${task.employee_name}</td>
+                <td>${statusBadge}</td>
+                <td>${task.scheduled_date}</td>
+                <td>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-sm btn-outline-info" onclick="viewTaskDetails(${task.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${getActionButtons(task)}
+                    </div>
+                </td>
+            </tr>
+        `;
+    });
+    
+    html += '</tbody></table></div>';
+    return html;
+}
+
+// Obtenir le badge de statut
+function getStatusBadge(status) {
+    const badges = {
+        'planifie': '<span class="badge bg-secondary">Planifiée</span>',
+        'en_cours': '<span class="badge bg-warning">En cours</span>',
+        'en_attente_validation': '<span class="badge bg-info">En attente validation</span>',
+        'complete': '<span class="badge bg-success">Terminée</span>',
+        'annule': '<span class="badge bg-danger">Annulée</span>'
+    };
+    return badges[status] || '<span class="badge bg-secondary">Inconnu</span>';
+}
+
+// Obtenir les boutons d'action selon le statut
+function getActionButtons(task) {
+    let buttons = '';
+    
+    if (task.status === 'en_attente_validation') {
+        buttons += `
+            <button class="btn btn-sm btn-success" onclick="validateTask(${task.id})">
+                <i class="fas fa-check"></i>
+            </button>
+            <button class="btn btn-sm btn-warning" onclick="rejectTask(${task.id})">
+                <i class="fas fa-times"></i>
+            </button>
+        `;
+    }
+    
+    if (task.status !== 'complete') {
+        buttons += `
+            <button class="btn btn-sm btn-outline-secondary" onclick="reassignTask(${task.id})">
+                <i class="fas fa-user-plus"></i>
+            </button>
+        `;
+    }
+    
+    return buttons;
+}
+
+// Générer le HTML des détails de tâche
+function generateTaskDetailsHTML(task) {
+    return `
+        <div class="row">
+            <div class="col-md-6">
+                <h6>Informations générales</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Titre:</strong></td><td>${task.title}</td></tr>
+                    <tr><td><strong>Type:</strong></td><td>${task.type_display}</td></tr>
+                    <tr><td><strong>Priorité:</strong></td><td>${task.priority_display}</td></tr>
+                    <tr><td><strong>Statut:</strong></td><td>${getStatusBadge(task.status)}</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <h6>Assignation</h6>
+                <table class="table table-sm">
+                    <tr><td><strong>Employé:</strong></td><td>${task.employee_name}</td></tr>
+                    <tr><td><strong>Date prévue:</strong></td><td>${task.scheduled_date}</td></tr>
+                    <tr><td><strong>Durée estimée:</strong></td><td>${task.estimated_duration || 'Non définie'}</td></tr>
+                    <tr><td><strong>Bien:</strong></td><td>${task.property_name || 'Tâche générale'}</td></tr>
+                </table>
+            </div>
+        </div>
+        
+        ${task.description ? `
+            <div class="mt-3">
+                <h6>Description</h6>
+                <p>${task.description}</p>
+            </div>
+        ` : ''}
+        
+        ${task.commentaire ? `
+            <div class="mt-3">
+                <h6>Commentaire de l'employé</h6>
+                <div class="alert alert-info">${task.commentaire}</div>
+            </div>
+        ` : ''}
+        
+        ${task.validation_note ? `
+            <div class="mt-3">
+                <h6>Note de validation</h6>
+                <div class="alert alert-success">${task.validation_note}</div>
+            </div>
+        ` : ''}
+        
+        ${task.rejection_reason ? `
+            <div class="mt-3">
+                <h6>Raison du rejet</h6>
+                <div class="alert alert-warning">${task.rejection_reason}</div>
+            </div>
+        ` : ''}
+    `;
+}
+
+// Fonctions utilitaires
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insérer l'alerte au début du contenu
+    const container = document.querySelector('.container-fluid');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto-dismiss après 5 secondes
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 5000);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Initialisation au chargement de la page
+document.addEventListener('DOMContentLoaded', function() {
+    // Charger toutes les tâches quand on clique sur l'onglet
+    document.getElementById('all-tasks-tab').addEventListener('shown.bs.tab', function() {
+        loadAllTasks();
+    });
+});
+</script>
+{% endblock %}

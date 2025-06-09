@@ -1,16 +1,22 @@
 from django.urls import path
-from django.http import HttpResponse
+from . import views
 
 app_name = 'contracts'
 
-def temp_view(request):
-    return HttpResponse("<h1>📄 Gestion des Contrats</h1><p>Module en construction...</p>")
-
 urlpatterns = [
-    path('', temp_view, name='list'),
-    path('add/', temp_view, name='add'),
-    path('<int:pk>/', temp_view, name='detail'),
-    path('<int:pk>/edit/', temp_view, name='edit'),
-    path('active/', temp_view, name='active'),
-    path('expiring/', temp_view, name='expiring'),
+    # URLs principales - correspondent exactement à vos vues
+    path('', views.contract_list_view, name='list'),
+    path('create/', views.contract_create_view, name='create'),
+    path('<int:pk>/', views.contract_detail_view, name='detail'),
+    path('<int:pk>/edit/', views.contract_edit_view, name='edit'),
+    path('<int:pk>/delete/', views.contract_delete_view, name='delete'),
+    
+    # URLs PDF - versions temporaires sans erreur
+    path('<int:pk>/download-pdf/', views.contract_download_pdf, name='download_pdf'),
+    path('<int:pk>/print/', views.contract_print_view, name='print'),
+    
+    # API endpoints
+    path('api/list/', views.contract_api_list, name='api_list'),
+    path('api/stats/', views.contract_stats_api, name='stats_api'),
+    path('<int:pk>/api/info/', views.contract_pdf_info, name='pdf_info'),
 ]

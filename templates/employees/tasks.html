@@ -1,0 +1,1745 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des Tâches & Interventions{% endblock %}
+
+{% block extra_css %}
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  
+  * {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  
+  .hero-gradient {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 50%, #8b4b6b 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .hero-gradient::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    animation: float 20s ease-in-out infinite;
+  }
+  
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-20px); }
+  }
+  
+  .floating-shapes {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  
+  .shape {
+    position: absolute;
+    opacity: 0.1;
+    animation: rotate 20s linear infinite;
+  }
+  
+  .shape:nth-child(1) {
+    top: 20%;
+    left: 10%;
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(45deg, #a25946, #23456b);
+    border-radius: 20px;
+    animation-delay: -2s;
+  }
+  
+  .shape:nth-child(2) {
+    top: 60%;
+    right: 15%;
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(45deg, #23456b, #a25946);
+    border-radius: 50%;
+    animation-delay: -8s;
+  }
+  
+  .shape:nth-child(3) {
+    bottom: 30%;
+    left: 20%;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(45deg, #8b4b6b, #a25946);
+    clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+    animation-delay: -5s;
+  }
+  
+  @keyframes rotate {
+    from { transform: rotate(0deg) translateX(20px) rotate(0deg); }
+    to { transform: rotate(360deg) translateX(20px) rotate(-360deg); }
+  }
+  
+  .glass-morphism {
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(20px);
+    border-radius: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  }
+  
+  .ultra-card {
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+    border-radius: 24px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .ultra-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, #a25946, #23456b, #8b4b6b);
+    transform: scaleX(0);
+    transition: transform 0.4s ease;
+  }
+  
+  .ultra-card:hover::before {
+    transform: scaleX(1);
+  }
+  
+  .ultra-card:hover {
+    transform: translateY(-12px);
+    box-shadow: 0 25px 60px rgba(35, 69, 107, 0.15), 0 8px 20px rgba(162, 89, 70, 0.08);
+  }
+  
+  .task-card {
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .task-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 100%;
+    background: linear-gradient(45deg, #23456b, #a25946);
+    border-radius: 0 4px 4px 0;
+  }
+  
+  .intervention-card::after {
+    background: linear-gradient(45deg, #a25946, #23456b);
+  }
+  
+  .filter-panel {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 250, 252, 0.8) 100%);
+    backdrop-filter: blur(20px);
+    border-radius: 24px;
+    border: 1px solid rgba(162, 89, 70, 0.2);
+    box-shadow: 0 8px 40px rgba(35, 69, 107, 0.08);
+  }
+  
+  .modern-select {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid rgba(162, 89, 70, 0.3);
+    border-radius: 16px;
+    padding: 14px 48px 14px 18px;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%23a25946' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+    background-position: right 14px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+  }
+  
+  .modern-select:focus {
+    outline: none;
+    border-color: #23456b;
+    background: white;
+    box-shadow: 0 0 0 4px rgba(35, 69, 107, 0.1);
+    transform: translateY(-2px);
+  }
+  
+  .modern-select:hover {
+    border-color: #a25946;
+    background: white;
+  }
+  
+  .stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 2rem;
+  }
+  
+  .stat-card {
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+    border-radius: 20px;
+    padding: 2rem;
+    border: 1px solid rgba(162, 89, 70, 0.2);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, transparent 0%, rgba(35, 69, 107, 0.03) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  .stat-card:hover::before {
+    opacity: 1;
+  }
+  
+  .stat-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 60px rgba(35, 69, 107, 0.12);
+    border-color: rgba(162, 89, 70, 0.4);
+  }
+  
+  .stat-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .stat-icon::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(45deg, rgba(255, 255, 255, 0.2), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  
+  .stat-card:hover .stat-icon::before {
+    opacity: 1;
+  }
+  
+  .priority-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .priority-urgente {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+  }
+  
+  .priority-haute {
+    background: linear-gradient(135deg, rgba(162, 89, 70, 0.15) 0%, rgba(162, 89, 70, 0.25) 100%);
+    color: #a25946;
+    border: 1px solid rgba(162, 89, 70, 0.4);
+  }
+  
+  .priority-normale {
+    background: linear-gradient(135deg, rgba(35, 69, 107, 0.15) 0%, rgba(35, 69, 107, 0.25) 100%);
+    color: #23456b;
+    border: 1px solid rgba(35, 69, 107, 0.4);
+  }
+  
+  .priority-basse {
+    background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+    color: #374151;
+    border: 1px solid #d1d5db;
+  }
+  
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  
+  .modern-tabs {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(20px);
+    border-radius: 16px;
+    padding: 6px;
+    display: inline-flex;
+    border: 1px solid rgba(162, 89, 70, 0.2);
+  }
+  
+  .tab-btn {
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  
+  .tab-btn.active {
+    background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+    color: white;
+    box-shadow: 0 4px 20px rgba(35, 69, 107, 0.3);
+    transform: translateY(-2px);
+  }
+  
+  .tab-btn:not(.active) {
+    color: #64748b;
+  }
+  
+  .tab-btn:not(.active):hover {
+    color: #23456b;
+    background: rgba(35, 69, 107, 0.05);
+  }
+  
+  .action-button {
+    background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+    border: none;
+    border-radius: 16px;
+    padding: 12px 24px;
+    color: white;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 20px rgba(35, 69, 107, 0.25);
+  }
+  
+  .action-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(35, 69, 107, 0.35);
+  }
+  
+  .action-button.secondary {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+    box-shadow: 0 4px 20px rgba(162, 89, 70, 0.25);
+  }
+  
+  .action-button.secondary:hover {
+    box-shadow: 0 8px 30px rgba(162, 89, 70, 0.35);
+  }
+  
+  .floating-fab {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    z-index: 1000;
+  }
+  
+  .fab-button {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: white;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+  }
+  
+  .fab-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+  }
+  
+  .fab-primary {
+    background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+  }
+  
+  .fab-secondary {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+  }
+  
+  .empty-illustration {
+    width: 200px;
+    height: 200px;
+    margin: 0 auto 2rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    color: #94a3b8;
+  }
+  
+  .search-container {
+    position: relative;
+    margin-bottom: 1rem;
+  }
+  
+  .search-input {
+    width: 100%;
+    padding: 16px 20px 16px 56px;
+    border: 2px solid rgba(162, 89, 70, 0.3);
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 500;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+  
+  .search-input:focus {
+    outline: none;
+    border-color: #23456b;
+    box-shadow: 0 0 0 4px rgba(35, 69, 107, 0.1);
+    background: white;
+  }
+  
+  .search-icon {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #a25946;
+    font-size: 18px;
+  }
+  
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+    color: white;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-right: 8px;
+    margin-bottom: 8px;
+  }
+  
+  .filter-chip .remove {
+    cursor: pointer;
+    padding: 2px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+  
+  .loading-skeleton {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: loading 1.5s infinite;
+  }
+  
+  @keyframes loading {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  
+  .fade-in-up {
+    animation: fadeInUp 0.6s ease-out forwards;
+  }
+  
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  
+  .notification-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 20px;
+    height: 20px;
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: white;
+    border: 2px solid white;
+    box-shadow: 0 2px 8px rgba(162, 89, 70, 0.3);
+  }
+  
+  /* Couleurs Seyni Properties pour les statuts */
+  .bg-planifie-100 { background: rgba(35, 69, 107, 0.1); }
+  .text-planifie-800 { color: #23456b; }
+  .border-planifie-200 { border-color: rgba(35, 69, 107, 0.2); }
+  
+  .bg-en_cours-100 { background: rgba(162, 89, 70, 0.1); }
+  .text-en_cours-800 { color: #a25946; }
+  .border-en_cours-200 { border-color: rgba(162, 89, 70, 0.2); }
+  
+  .bg-complete-100 { background: rgba(34, 197, 94, 0.1); }
+  .text-complete-800 { color: #15803d; }
+  .border-complete-200 { border-color: rgba(34, 197, 94, 0.2); }
+  
+  .bg-annule-100 { background: rgba(239, 68, 68, 0.1); }
+  .text-annule-800 { color: #dc2626; }
+  .border-annule-200 { border-color: rgba(239, 68, 68, 0.2); }
+  
+  .bg-signale-100 { background: rgba(239, 68, 68, 0.1); }
+  .text-signale-800 { color: #dc2626; }
+  .border-signale-200 { border-color: rgba(239, 68, 68, 0.2); }
+  
+  .bg-assigne-100 { background: rgba(35, 69, 107, 0.1); }
+  .text-assigne-800 { color: #23456b; }
+  .border-assigne-200 { border-color: rgba(35, 69, 107, 0.2); }
+  
+  /* Icônes Seyni Properties */
+  .seyni-primary { color: #23456b; }
+  .seyni-secondary { color: #a25946; }
+  .seyni-accent { color: #8b4b6b; }
+  
+  /* Gradients Seyni Properties */
+  .seyni-gradient-primary {
+    background: linear-gradient(135deg, #23456b 0%, #a25946 100%);
+  }
+  
+  .seyni-gradient-secondary {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+  }
+  
+  .seyni-gradient-accent {
+    background: linear-gradient(135deg, #8b4b6b 0%, #a25946 50%, #23456b 100%);
+  }
+  
+  @media (max-width: 768px) {
+    .stats-container {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    
+    .stat-card {
+      padding: 1.5rem;
+    }
+    
+    .stat-icon {
+      width: 48px;
+      height: 48px;
+      font-size: 20px;
+      margin-bottom: 1rem;
+    }
+    
+    .floating-fab {
+      bottom: 1rem;
+      right: 1rem;
+    }
+    
+    .fab-button {
+      width: 56px;
+      height: 56px;
+      font-size: 18px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+  <!-- Hero Section Ultra-Moderne avec couleurs Seyni Properties -->
+  <div class="hero-gradient text-white relative">
+    <div class="floating-shapes">
+      <div class="shape"></div>
+      <div class="shape"></div>
+      <div class="shape"></div>
+    </div>
+    
+    <div class="relative container mx-auto px-6 py-12">
+      <div class="flex flex-col lg:flex-row items-center justify-between gap-8">
+        <div class="text-center lg:text-left">
+          <h1 class="text-5xl lg:text-7xl font-bold mb-4 leading-tight">
+            <div class="flex flex-col lg:flex-row items-center gap-4 mb-2">
+              <span class="flex items-center gap-3">
+                <span class="text-4xl lg:text-5xl">📋</span>
+                <span class="bg-gradient-to-r from-white to-blue-100 bg-clip-text text-transparent">Tâches</span>
+              </span>
+              <span class="text-white/40 text-4xl">&</span>
+              <span class="flex items-center gap-3">
+                <span class="text-4xl lg:text-5xl">🛠️</span>
+                <span class="bg-gradient-to-r from-white to-purple-100 bg-clip-text text-transparent">Interventions</span>
+              </span>
+            </div>
+          </h1>
+          <p class="text-xl text-blue-100 mb-8 max-w-2xl">
+            Gérez vos activités avec une interface moderne et intuitive. 
+            Organisez, planifiez et suivez vos projets en temps réel.
+          </p>
+          
+          <!-- Actions Hero -->
+          <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+            <a href="{% url 'employees:task_create' %}" 
+               class="glass-morphism px-8 py-4 text-white font-semibold rounded-2xl hover:scale-105 transition-all duration-300 flex items-center justify-center gap-3 group">
+              <i class="fas fa-plus group-hover:rotate-90 transition-transform duration-300"></i>
+              <span>Nouvelle Tâche</span>
+            </a>
+            <a href="{% url 'maintenance:intervention_create' %}" 
+               class="seyni-gradient-secondary px-8 py-4 text-white font-semibold rounded-2xl hover:scale-105 transition-all duration-300 flex items-center justify-center gap-3 shadow-lg">
+              <i class="fas fa-tools"></i>
+              <span>Nouvelle Intervention</span>
+            </a>
+          </div>
+        </div>
+        
+        <!-- Illustration Hero -->
+        <div class="hidden lg:block">
+          <div class="w-96 h-96 relative">
+            <div class="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20 rounded-full blur-3xl"></div>
+            <div class="relative w-full h-full flex items-center justify-center">
+              <div class="text-8xl opacity-80">⚡</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-6 py-12 space-y-12">
+    
+    <!-- Messages avec Style Ultra-Moderne -->
+    {% if messages %}
+      <div class="space-y-4">
+        {% for message in messages %}
+          <div class="ultra-card p-6 border-l-4 {% if message.tags == 'success' %}border-emerald-400{% elif message.tags == 'error' %}border-red-400{% else %}border-blue-400{% endif %} fade-in-up">
+            <div class="flex items-center gap-4">
+              <div class="stat-icon w-12 h-12 {% if message.tags == 'success' %}seyni-gradient-primary{% elif message.tags == 'error' %}bg-gradient-to-r from-red-400 to-red-500{% else %}seyni-gradient-secondary{% endif %}">
+                <i class="{% if message.tags == 'success' %}fas fa-check{% elif message.tags == 'error' %}fas fa-exclamation-triangle{% else %}fas fa-info{% endif %}"></i>
+              </div>
+              <div>
+                <h3 class="font-semibold text-gray-800 mb-1">
+                  {% if message.tags == 'success' %}Succès !{% elif message.tags == 'error' %}Erreur{% else %}Information{% endif %}
+                </h3>
+                <p class="text-gray-600">{{ message }}</p>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <!-- Statistiques Ultra-Modernes avec couleurs Seyni Properties -->
+    <div class="stats-container">
+      <div class="stat-card">
+        <div class="stat-icon seyni-gradient-accent">
+          <i class="fas fa-layer-group"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Total Tâches</h3>
+          <p class="text-4xl font-bold seyni-primary mb-1">{{ stats.total_tasks }}</p>
+          <p class="text-sm text-gray-500">Toutes les tâches</p>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon seyni-gradient-primary">
+          <i class="fas fa-clock"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Planifiées</h3>
+          <p class="text-4xl font-bold seyni-primary mb-1">{{ stats.pending_tasks }}</p>
+          <p class="text-sm text-gray-500">En attente d'exécution</p>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon seyni-gradient-secondary">
+          <i class="fas fa-play-circle"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">En Cours</h3>
+          <p class="text-4xl font-bold seyni-secondary mb-1">{{ stats.in_progress_tasks }}</p>
+          <p class="text-sm text-gray-500">Actuellement actives</p>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon bg-gradient-to-r from-emerald-400 to-emerald-500">
+          <i class="fas fa-check-circle"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Terminées</h3>
+          <p class="text-4xl font-bold text-emerald-600 mb-1">{{ stats.completed_tasks }}</p>
+          <p class="text-sm text-gray-500">Complétées avec succès</p>
+        </div>
+      </div>
+      
+      <div class="stat-card">
+        <div class="stat-icon bg-gradient-to-r from-red-400 to-red-500">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">En Retard</h3>
+          <p class="text-4xl font-bold text-red-600 mb-1 flex items-center gap-3">
+            {{ stats.overdue_tasks }}
+            {% if stats.overdue_tasks > 0 %}
+              <span class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></span>
+            {% endif %}
+          </p>
+          <p class="text-sm text-gray-500">Nécessitent attention</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de Filtres Avancés -->
+    <div class="filter-panel p-8">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <h3 class="text-2xl font-bold seyni-primary mb-2">Filtres Intelligents</h3>
+          <p class="text-gray-600">Affinez votre recherche avec nos filtres avancés</p>
+        </div>
+        <button type="button" id="clearAllFilters" 
+                class="action-button">
+          <i class="fas fa-undo mr-2"></i>Réinitialiser
+        </button>
+      </div>
+      
+      <!-- Recherche -->
+      <div class="search-container">
+        <i class="fas fa-search search-icon"></i>
+        <input type="text" id="searchInput" class="search-input" 
+               placeholder="Rechercher par titre, description ou assigné..." />
+      </div>
+      
+      <!-- Filtres Actifs -->
+      <div id="activeFilters" class="mb-6 min-h-[40px] flex items-center">
+        <!-- Les filtres actifs apparaîtront ici -->
+      </div>
+      
+      <form method="get" id="filterForm" class="grid lg:grid-cols-6 gap-6">
+        <div>
+          <label class="block text-sm font-semibold seyni-primary mb-3">📊 Statut</label>
+          <select name="status" class="modern-select w-full" data-filter="status">
+            <option value="">Tous les statuts</option>
+            <option value="planifie" {% if current_filters.status == 'planifie' %}selected{% endif %}>⏳ Planifiées</option>
+            <option value="en_cours" {% if current_filters.status == 'en_cours' %}selected{% endif %}>▶️ En cours</option>
+            <option value="complete" {% if current_filters.status == 'complete' %}selected{% endif %}>✅ Terminées</option>
+            <option value="annule" {% if current_filters.status == 'annule' %}selected{% endif %}>❌ Annulées</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold seyni-primary mb-3">🎯 Priorité</label>
+          <select name="priority" class="modern-select w-full" data-filter="priority">
+            <option value="">Toutes priorités</option>
+            <option value="basse" {% if current_filters.priority == 'basse' %}selected{% endif %}>🟢 Basse</option>
+            <option value="normale" {% if current_filters.priority == 'normale' %}selected{% endif %}>🔵 Normale</option>
+            <option value="haute" {% if current_filters.priority == 'haute' %}selected{% endif %}>🟠 Haute</option>
+            <option value="urgente" {% if current_filters.priority == 'urgente' %}selected{% endif %}>🔴 Urgente</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold seyni-primary mb-3">🏷️ Type</label>
+          <select name="type" class="modern-select w-full" data-filter="type">
+            <option value="">Tous les types</option>
+            <option value="menage" {% if current_filters.type == 'menage' %}selected{% endif %}>🧹 Ménage</option>
+            <option value="visite" {% if current_filters.type == 'visite' %}selected{% endif %}>👁️ Visite</option>
+            <option value="maintenance_preventive" {% if current_filters.type == 'maintenance_preventive' %}selected{% endif %}>🔧 Maintenance</option>
+            <option value="etat_lieux" {% if current_filters.type == 'etat_lieux' %}selected{% endif %}>📋 État des lieux</option>
+            <option value="livraison" {% if current_filters.type == 'livraison' %}selected{% endif %}>📦 Livraison</option>
+            <option value="administrative" {% if current_filters.type == 'administrative' %}selected{% endif %}>📄 Administrative</option>
+            <option value="plomberie" {% if current_filters.type == 'plomberie' %}selected{% endif %}>🚰 Plomberie</option>
+            <option value="electricite" {% if current_filters.type == 'electricite' %}selected{% endif %}>⚡ Électricité</option>
+            <option value="reparation" {% if current_filters.type == 'reparation' %}selected{% endif %}>🔨 Réparation</option>
+            <option value="autres" {% if current_filters.type == 'autres' %}selected{% endif %}>📌 Autres</option>
+          </select>
+        </div>
+
+        {% if employees %}
+        <div>
+          <label class="block text-sm font-semibold seyni-primary mb-3">👥 Employé</label>
+          <select name="employee" class="modern-select w-full" data-filter="employee">
+            <option value="">Tous les employés</option>
+            {% for emp in employees %}
+              <option value="{{ emp.id }}" {% if emp.id|stringformat:'s' == current_filters.employee %}selected{% endif %}>
+                {{ emp.get_full_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
+
+        <div>
+          <label class="block text-sm font-semibold seyni-primary mb-3">📅 Période</label>
+          <select name="period" class="modern-select w-full" data-filter="period">
+            <option value="today" {% if current_filters.period == "today" %}selected{% endif %}>📅 Aujourd'hui</option>
+            <option value="week" {% if current_filters.period == "week" %}selected{% endif %}>📆 Cette semaine</option>
+            <option value="month" {% if current_filters.period == "month" %}selected{% endif %}>🗓️ Ce mois</option>
+            <option value="all" {% if current_filters.period == "all" %}selected{% endif %}>🌐 Toutes</option>
+          </select>
+        </div>
+
+        <div class="flex items-end">
+          <button type="submit" class="action-button w-full">
+            <i class="fas fa-search mr-2"></i>Appliquer Filtres
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Onglets Modernes -->
+    <div class="flex items-center justify-between">
+      <div class="modern-tabs">
+        <button type="button" class="tab-btn active" onclick="switchTab('tasks')" id="tasksTab">
+          <i class="fas fa-tasks mr-2"></i>
+          <span>Tâches</span>
+          {% if tasks %}
+            <span class="notification-dot">{{ tasks|length }}</span>
+          {% endif %}
+        </button>
+        <button type="button" class="tab-btn" onclick="switchTab('interventions')" id="interventionsTab">
+          <i class="fas fa-tools mr-2"></i>
+          <span>Interventions</span>
+          {% if interventions %}
+            <span class="notification-dot">{{ interventions|length }}</span>
+          {% endif %}
+        </button>
+      </div>
+      
+      <div class="flex items-center gap-4">
+        <select id="sortBy" class="modern-select">
+          <option value="date_desc">📅 Plus récentes</option>
+          <option value="date_asc">📅 Plus anciennes</option>
+          <option value="priority_desc">🎯 Priorité haute</option>
+          <option value="priority_asc">🎯 Priorité basse</option>
+          <option value="title_asc">🔤 Titre A-Z</option>
+          <option value="title_desc">🔤 Titre Z-A</option>
+        </select>
+        
+        <div class="flex items-center gap-2">
+          <button type="button" id="gridView" class="p-3 rounded-xl border-2 border-gray-200 hover:border-blue-300 transition-colors">
+            <i class="fas fa-th-large text-gray-600"></i>
+          </button>
+          <button type="button" id="listView" class="p-3 rounded-xl border-2 seyni-primary bg-blue-50 transition-colors" style="border-color: #23456b;">
+            <i class="fas fa-list seyni-primary"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenu des Onglets -->
+    <div class="space-y-8">
+      
+      <!-- Section Tâches -->
+      <div id="tasksContent" class="tab-content">
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <h2 class="text-3xl font-bold seyni-primary flex items-center gap-4">
+              <div class="stat-icon w-12 h-12 seyni-gradient-primary">
+                <i class="fas fa-tasks"></i>
+              </div>
+              <span>Tâches</span>
+            </h2>
+            <p class="text-gray-600 mt-2">Gérez et organisez toutes vos tâches</p>
+          </div>
+          <div class="text-right">
+            <p class="text-2xl font-bold seyni-primary">{{ tasks|length }}</p>
+            <p class="text-sm text-gray-500">tâche{{ tasks|length|pluralize }}</p>
+          </div>
+        </div>
+        
+        {% if tasks %}
+          <div id="tasksGrid" class="grid gap-8" data-view="list">
+            {% for task in tasks %}
+              <div class="ultra-card task-card p-8 fade-in-up" style="animation-delay: {{ forloop.counter0|floatformat:1|add:"0.1" }}s" data-task-id="{{ task.id }}">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+                  <div class="flex-1 space-y-4">
+                    <!-- En-tête Tâche -->
+                    <div class="flex items-start justify-between">
+                      <div>
+                        <h3 class="text-2xl font-bold seyni-primary mb-2">{{ task.titre }}</h3>
+                        <div class="flex items-center gap-3">
+                          <span class="status-badge bg-{{ task.statut }}-100 text-{{ task.statut }}-800 border border-{{ task.statut }}-200">
+                            {% if task.statut == 'planifie' %}<i class="fas fa-clock"></i>{% endif %}
+                            {% if task.statut == 'en_cours' %}<i class="fas fa-play"></i>{% endif %}
+                            {% if task.statut == 'complete' %}<i class="fas fa-check"></i>{% endif %}
+                            {{ task.get_statut_display }}
+                          </span>
+                          <span class="priority-badge priority-{{ task.priorite }}">
+                            {% if task.priorite == 'urgente' %}<i class="fas fa-fire"></i>{% endif %}
+                            {% if task.priorite == 'haute' %}<i class="fas fa-arrow-up"></i>{% endif %}
+                            {% if task.priorite == 'normale' %}<i class="fas fa-minus"></i>{% endif %}
+                            {% if task.priorite == 'basse' %}<i class="fas fa-arrow-down"></i>{% endif %}
+                            {{ task.get_priorite_display }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Détails Tâche -->
+                    <div class="grid md:grid-cols-2 gap-4 text-sm">
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 seyni-gradient-primary text-xs">
+                          <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Prévue</p>
+                          <p class="text-gray-600">{{ task.date_prevue|date:"d/m/Y H:i" }}</p>
+                        </div>
+                      </div>
+                      
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 bg-gradient-to-r from-green-400 to-green-500 text-xs">
+                          <i class="fas fa-user"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Assignée à</p>
+                          <p class="text-gray-600">{{ task.assigne_a.get_full_name }}</p>
+                        </div>
+                      </div>
+                      
+                      {% if task.bien %}
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 seyni-gradient-secondary text-xs">
+                          <i class="fas fa-home"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Bien</p>
+                          <p class="text-gray-600">{{ task.bien.name }}</p>
+                        </div>
+                      </div>
+                      {% endif %}
+                      
+                      {% if task.duree_estimee %}
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 seyni-gradient-accent text-xs">
+                          <i class="fas fa-clock"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Durée</p>
+                          <p class="text-gray-600">{{ task.duree_estimee }}min</p>
+                        </div>
+                      </div>
+                      {% endif %}
+                    </div>
+                    
+                    {% if task.description %}
+                      <div class="p-4 rounded-xl border-l-4" style="background: rgba(35, 69, 107, 0.05); border-color: #23456b;">
+                        <p class="text-gray-700 leading-relaxed">{{ task.description }}</p>
+                      </div>
+                    {% endif %}
+                    
+                    <!-- Tags -->
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-3 py-1 rounded-full text-xs font-semibold" style="background: linear-gradient(135deg, rgba(35, 69, 107, 0.1) 0%, rgba(162, 89, 70, 0.1) 100%); color: #23456b;">
+                        <i class="fas fa-tag mr-1"></i>{{ task.get_type_tache_display }}
+                      </span>
+                      {% if task.is_overdue %}
+                        <span class="px-3 py-1 bg-gradient-to-r from-red-100 to-red-200 text-red-800 rounded-full text-xs font-semibold animate-pulse">
+                          <i class="fas fa-exclamation-triangle mr-1"></i>En retard
+                        </span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  
+                  <!-- Actions -->
+                  <div class="flex flex-col gap-3 lg:items-end">
+                    <div class="flex gap-3">
+                      <a href="{% url 'employees:task_detail' task.id %}" 
+                         class="action-button flex items-center gap-2">
+                        <i class="fas fa-eye"></i>
+                        <span>Voir</span>
+                      </a>
+                      <a href="{% url 'employees:task_edit' task.id %}" 
+                         class="action-button secondary flex items-center gap-2">
+                        <i class="fas fa-edit"></i>
+                        <span>Modifier</span>
+                      </a>
+                    </div>
+                    
+                    {% if task.statut == 'planifie' %}
+                      <button class="text-sm font-semibold hover:underline seyni-primary" onclick="startTask({{ task.id }})">
+                        <i class="fas fa-play mr-1"></i>Démarrer
+                      </button>
+                    {% elif task.statut == 'en_cours' %}
+                      <button class="text-sm text-green-600 hover:text-green-800 font-semibold" onclick="completeTask({{ task.id }})">
+                        <i class="fas fa-check mr-1"></i>Terminer
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-16">
+            <div class="empty-illustration">
+              <i class="fas fa-tasks"></i>
+            </div>
+            <h3 class="text-2xl font-bold seyni-primary mb-4">Aucune tâche trouvée</h3>
+            <p class="text-gray-600 mb-8 max-w-md mx-auto">
+              Aucune tâche ne correspond à vos critères actuels. 
+              Essayez de modifier vos filtres ou créez une nouvelle tâche.
+            </p>
+            <a href="{% url 'employees:task_create' %}" class="action-button inline-flex items-center gap-2">
+              <i class="fas fa-plus"></i>
+              <span>Créer la première tâche</span>
+            </a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Section Interventions -->
+      <div id="interventionsContent" class="tab-content hidden">
+        <div class="flex items-center justify-between mb-8">
+          <div>
+            <h2 class="text-3xl font-bold seyni-primary flex items-center gap-4">
+              <div class="stat-icon w-12 h-12 seyni-gradient-secondary">
+                <i class="fas fa-tools"></i>
+              </div>
+              <span>Interventions</span>
+            </h2>
+            <p class="text-gray-600 mt-2">Suivez et gérez toutes vos interventions</p>
+          </div>
+          <div class="text-right">
+            <p class="text-2xl font-bold seyni-primary">{{ interventions|length }}</p>
+            <p class="text-sm text-gray-500">intervention{{ interventions|length|pluralize }}</p>
+          </div>
+        </div>
+        
+        {% if interventions %}
+          <div id="interventionsGrid" class="grid gap-8" data-view="list">
+            {% for intervention in interventions %}
+              <div class="ultra-card intervention-card p-8 fade-in-up" style="animation-delay: {{ forloop.counter0|floatformat:1|add:"0.1" }}s" data-intervention-id="{{ intervention.id }}">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+                  <div class="flex-1 space-y-4">
+                    <!-- En-tête Intervention -->
+                    <div class="flex items-start justify-between">
+                      <div>
+                        <h3 class="text-2xl font-bold seyni-primary mb-2">{{ intervention.titre }}</h3>
+                        <div class="flex items-center gap-3">
+                          <span class="status-badge bg-{{ intervention.statut }}-100 text-{{ intervention.statut }}-800 border border-{{ intervention.statut }}-200">
+                            {{ intervention.get_statut_display }}
+                          </span>
+                          <span class="priority-badge priority-{{ intervention.priorite }}">
+                            {% if intervention.priorite == 'urgente' %}<i class="fas fa-fire"></i>{% endif %}
+                            {% if intervention.priorite == 'haute' %}<i class="fas fa-arrow-up"></i>{% endif %}
+                            {% if intervention.priorite == 'normale' %}<i class="fas fa-minus"></i>{% endif %}
+                            {% if intervention.priorite == 'basse' %}<i class="fas fa-arrow-down"></i>{% endif %}
+                            {{ intervention.get_priorite_display }}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <!-- Détails Intervention -->
+                    <div class="grid md:grid-cols-2 gap-4 text-sm">
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 seyni-gradient-secondary text-xs">
+                          <i class="fas fa-home"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Bien</p>
+                          <p class="text-gray-600">{{ intervention.bien.name }}</p>
+                        </div>
+                      </div>
+                      
+                      {% if intervention.technicien %}
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 bg-gradient-to-r from-green-400 to-green-500 text-xs">
+                          <i class="fas fa-user-hard-hat"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Technicien</p>
+                          <p class="text-gray-600">{{ intervention.technicien.get_full_name }}</p>
+                        </div>
+                      </div>
+                      {% else %}
+                      <div class="flex items-center gap-3 p-3 bg-red-50 rounded-xl border border-red-200">
+                        <div class="stat-icon w-8 h-8 bg-gradient-to-r from-red-400 to-red-500 text-xs">
+                          <i class="fas fa-user-times"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold text-red-800">Non assigné</p>
+                          <p class="text-red-600">Technicien requis</p>
+                        </div>
+                      </div>
+                      {% endif %}
+                      
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 seyni-gradient-accent text-xs">
+                          <i class="fas fa-wrench"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Type</p>
+                          <p class="text-gray-600">{{ intervention.get_type_intervention_display }}</p>
+                        </div>
+                      </div>
+                      
+                      {% if intervention.cout_estime %}
+                      <div class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+                        <div class="stat-icon w-8 h-8 bg-gradient-to-r from-yellow-400 to-yellow-500 text-xs">
+                          <i class="fas fa-coins"></i>
+                        </div>
+                        <div>
+                          <p class="font-semibold seyni-primary">Coût estimé</p>
+                          <p class="text-gray-600">{{ intervention.cout_estime|floatformat:0 }} FCFA</p>
+                        </div>
+                      </div>
+                      {% endif %}
+                    </div>
+                    
+                    {% if intervention.description %}
+                      <div class="p-4 rounded-xl border-l-4" style="background: rgba(162, 89, 70, 0.05); border-color: #a25946;">
+                        <p class="text-gray-700 leading-relaxed">{{ intervention.description }}</p>
+                      </div>
+                    {% endif %}
+                    
+                    <!-- Tags -->
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-3 py-1 rounded-full text-xs font-semibold" style="background: linear-gradient(135deg, rgba(162, 89, 70, 0.1) 0%, rgba(35, 69, 107, 0.1) 100%); color: #a25946;">
+                        <i class="fas fa-calendar mr-1"></i>{{ intervention.date_signalement|date:"d/m/Y" }}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <!-- Actions -->
+                  <div class="flex flex-col gap-3 lg:items-end">
+                    <div class="flex gap-3">
+                      <a href="{% url 'maintenance:intervention_detail' intervention.id %}" 
+                         class="action-button flex items-center gap-2">
+                        <i class="fas fa-eye"></i>
+                        <span>Voir</span>
+                      </a>
+                      <a href="{% url 'maintenance:intervention_edit' intervention.id %}" 
+                         class="action-button secondary flex items-center gap-2">
+                        <i class="fas fa-edit"></i>
+                        <span>Modifier</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center py-16">
+            <div class="empty-illustration">
+              <i class="fas fa-tools"></i>
+            </div>
+            <h3 class="text-2xl font-bold seyni-primary mb-4">Aucune intervention trouvée</h3>
+            <p class="text-gray-600 mb-8 max-w-md mx-auto">
+              Aucune intervention ne correspond à vos critères actuels. 
+              Essayez de modifier vos filtres ou créez une nouvelle intervention.
+            </p>
+            <a href="{% url 'maintenance:intervention_create' %}" class="action-button secondary inline-flex items-center gap-2">
+              <i class="fas fa-tools"></i>
+              <span>Créer la première intervention</span>
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Boutons Flottants -->
+  <div class="floating-fab lg:hidden">
+    <a href="{% url 'employees:task_create' %}" class="fab-button fab-primary" title="Nouvelle Tâche">
+      <i class="fas fa-plus"></i>
+    </a>
+    <a href="{% url 'maintenance:intervention_create' %}" class="fab-button fab-secondary" title="Nouvelle Intervention">
+      <i class="fas fa-tools"></i>
+    </a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // État global de l'application
+  const AppState = {
+    currentTab: 'tasks',
+    currentView: 'list',
+    filters: {},
+    searchTerm: '',
+    sortBy: 'date_desc'
+  };
+
+  // Gestion des onglets
+  function switchTab(tabName) {
+    // Mise à jour de l'état
+    AppState.currentTab = tabName;
+    
+    // Mise à jour de l'interface
+    document.querySelectorAll('.tab-content').forEach(content => {
+      content.classList.add('hidden');
+    });
+    
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    
+    // Afficher le contenu de l'onglet
+    document.getElementById(tabName + 'Content').classList.remove('hidden');
+    document.getElementById(tabName + 'Tab').classList.add('active');
+    
+    // Animation d'apparition
+    const content = document.getElementById(tabName + 'Content');
+    content.style.opacity = '0';
+    content.style.transform = 'translateY(20px)';
+    
+    setTimeout(() => {
+      content.style.transition = 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)';
+      content.style.opacity = '1';
+      content.style.transform = 'translateY(0)';
+    }, 10);
+    
+    // Sauvegarder dans localStorage
+    localStorage.setItem('activeTab', tabName);
+  }
+
+  // Gestion intelligente des filtres
+  function updateActiveFilters() {
+    const activeFiltersContainer = document.getElementById('activeFilters');
+    const filters = AppState.filters;
+    
+    activeFiltersContainer.innerHTML = '';
+    
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value && value !== '') {
+        const chip = document.createElement('div');
+        chip.className = 'filter-chip';
+        
+        const labels = {
+          status: '📊 Statut',
+          priority: '🎯 Priorité', 
+          type: '🏷️ Type',
+          employee: '👥 Employé',
+          period: '📅 Période'
+        };
+        
+        chip.innerHTML = `
+          <span>${labels[key]}: ${getFilterDisplayValue(key, value)}</span>
+          <span class="remove" onclick="removeFilter('${key}')">
+            <i class="fas fa-times"></i>
+          </span>
+        `;
+        
+        activeFiltersContainer.appendChild(chip);
+      }
+    });
+    
+    // Afficher un message si aucun filtre
+    if (Object.keys(filters).length === 0) {
+      activeFiltersContainer.innerHTML = '<p class="text-gray-500 text-sm">Aucun filtre appliqué</p>';
+    }
+  }
+
+  function getFilterDisplayValue(key, value) {
+    const mappings = {
+      status: {
+        'planifie': 'Planifiées',
+        'en_cours': 'En cours', 
+        'complete': 'Terminées',
+        'annule': 'Annulées'
+      },
+      priority: {
+        'basse': 'Basse',
+        'normale': 'Normale',
+        'haute': 'Haute',
+        'urgente': 'Urgente'
+      },
+      period: {
+        'today': 'Aujourd\'hui',
+        'week': 'Cette semaine',
+        'month': 'Ce mois',
+        'all': 'Toutes'
+      }
+    };
+    
+    return mappings[key]?.[value] || value;
+  }
+
+  function removeFilter(filterKey) {
+    delete AppState.filters[filterKey];
+    
+    // Mettre à jour le formulaire
+    const select = document.querySelector(`select[data-filter="${filterKey}"]`);
+    if (select) {
+      select.value = '';
+    }
+    
+    updateActiveFilters();
+    
+    // Auto-submit le formulaire
+    document.getElementById('filterForm').submit();
+  }
+
+  // Recherche en temps réel
+  let searchTimeout;
+  function setupLiveSearch() {
+    const searchInput = document.getElementById('searchInput');
+    
+    searchInput.addEventListener('input', function() {
+      clearTimeout(searchTimeout);
+      AppState.searchTerm = this.value;
+      
+      // Afficher un indicateur de recherche
+      const icon = document.querySelector('.search-icon');
+      icon.className = 'fas fa-spinner fa-spin search-icon';
+      
+      searchTimeout = setTimeout(() => {
+        filterContent();
+        icon.className = 'fas fa-search search-icon';
+      }, 500);
+    });
+  }
+
+  // Filtrage côté client
+  function filterContent() {
+    const searchTerm = AppState.searchTerm.toLowerCase();
+    const currentContent = AppState.currentTab === 'tasks' ? 'tasksGrid' : 'interventionsGrid';
+    const cards = document.querySelectorAll(`#${currentContent} > div`);
+    
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+      const title = card.querySelector('h3').textContent.toLowerCase();
+      const description = card.querySelector('.text-gray-700')?.textContent.toLowerCase() || '';
+      const assignee = card.querySelector('.text-gray-600')?.textContent.toLowerCase() || '';
+      
+      const isVisible = !searchTerm || 
+                       title.includes(searchTerm) || 
+                       description.includes(searchTerm) || 
+                       assignee.includes(searchTerm);
+      
+      if (isVisible) {
+        card.style.display = 'block';
+        card.style.opacity = '1';
+        card.style.transform = 'translateY(0)';
+        visibleCount++;
+      } else {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+          card.style.display = 'none';
+        }, 300);
+      }
+    });
+    
+    // Mise à jour du compteur
+    updateResultCount(visibleCount);
+  }
+
+  function updateResultCount(count) {
+    const isTasksTab = AppState.currentTab === 'tasks';
+    const section = document.querySelector(`#${AppState.currentTab}Content h2 + p + div .text-2xl`);
+    if (section) {
+      section.textContent = count;
+    }
+  }
+
+  // Tri des éléments
+  function sortContent() {
+    const currentContent = AppState.currentTab === 'tasks' ? 'tasksGrid' : 'interventionsGrid';
+    const container = document.getElementById(currentContent);
+    const cards = Array.from(container.children);
+    
+    cards.sort((a, b) => {
+      switch (AppState.sortBy) {
+        case 'date_desc':
+          return new Date(b.dataset.date) - new Date(a.dataset.date);
+        case 'date_asc':
+          return new Date(a.dataset.date) - new Date(b.dataset.date);
+        case 'priority_desc':
+          return getPriorityValue(b) - getPriorityValue(a);
+        case 'priority_asc':
+          return getPriorityValue(a) - getPriorityValue(b);
+        case 'title_asc':
+          return a.querySelector('h3').textContent.localeCompare(b.querySelector('h3').textContent);
+        case 'title_desc':
+          return b.querySelector('h3').textContent.localeCompare(a.querySelector('h3').textContent);
+        default:
+          return 0;
+      }
+    });
+    
+    // Réorganiser les éléments avec animation
+    cards.forEach((card, index) => {
+      card.style.order = index;
+      card.style.animationDelay = `${index * 0.05}s`;
+    });
+  }
+
+  function getPriorityValue(card) {
+    const priorityElement = card.querySelector('.priority-badge');
+    if (!priorityElement) return 0;
+    
+    const priority = priorityElement.className;
+    if (priority.includes('urgente')) return 4;
+    if (priority.includes('haute')) return 3;
+    if (priority.includes('normale')) return 2;
+    if (priority.includes('basse')) return 1;
+    return 0;
+  }
+
+  // Gestion des vues (liste/grille)
+  function toggleView(viewType) {
+    AppState.currentView = viewType;
+    
+    const gridView = document.getElementById('gridView');
+    const listView = document.getElementById('listView');
+    const currentContent = AppState.currentTab === 'tasks' ? 'tasksGrid' : 'interventionsGrid';
+    const container = document.getElementById(currentContent);
+    
+    // Mise à jour des boutons avec couleurs Seyni Properties
+    [gridView, listView].forEach(btn => {
+      btn.classList.remove('border-blue-300', 'bg-blue-50');
+      btn.classList.add('border-gray-200');
+      btn.querySelector('i').classList.remove('text-blue-600', 'seyni-primary');
+      btn.querySelector('i').classList.add('text-gray-600');
+    });
+    
+    if (viewType === 'grid') {
+      container.className = 'grid md:grid-cols-2 xl:grid-cols-3 gap-6';
+      gridView.classList.add('bg-blue-50');
+      gridView.style.borderColor = '#23456b';
+      gridView.querySelector('i').classList.add('seyni-primary');
+      gridView.querySelector('i').classList.remove('text-gray-600');
+    } else {
+      container.className = 'grid gap-8';
+      listView.classList.add('bg-blue-50');
+      listView.style.borderColor = '#23456b';
+      listView.querySelector('i').classList.add('seyni-primary');
+      listView.querySelector('i').classList.remove('text-gray-600');
+    }
+    
+    container.dataset.view = viewType;
+    localStorage.setItem('preferredView', viewType);
+  }
+
+  // Actions sur les tâches
+  async function startTask(taskId) {
+    try {
+      const response = await fetch(`/employees/tasks/${taskId}/start/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCsrfToken(),
+          'Content-Type': 'application/json',
+        }
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        showNotification('Tâche démarrée avec succès!', 'success');
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        showNotification(result.error || 'Erreur lors du démarrage', 'error');
+      }
+    } catch (error) {
+      showNotification('Erreur de connexion', 'error');
+    }
+  }
+
+  async function completeTask(taskId) {
+    const commentaire = prompt('Commentaire (optionnel):');
+    
+    try {
+      const response = await fetch(`/employees/tasks/${taskId}/complete/`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': getCsrfToken(),
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `commentaire=${encodeURIComponent(commentaire || '')}`
+      });
+      
+      const result = await response.json();
+      
+      if (result.success) {
+        showNotification('Tâche terminée avec succès!', 'success');
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        showNotification(result.error || 'Erreur lors de la finalisation', 'error');
+      }
+    } catch (error) {
+      showNotification('Erreur de connexion', 'error');
+    }
+  }
+
+  // Système de notifications avec couleurs Seyni Properties
+  function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    const seyniColors = {
+      success: 'background: linear-gradient(135deg, #10b981, #059669);',
+      error: 'background: linear-gradient(135deg, #ef4444, #dc2626);',
+      info: 'background: linear-gradient(135deg, #23456b, #a25946);'
+    };
+    
+    notification.className = `fixed top-4 right-4 z-50 p-4 rounded-xl shadow-lg transform translate-x-full transition-transform duration-300 text-white`;
+    notification.style.cssText = seyniColors[type] || seyniColors.info;
+    
+    notification.innerHTML = `
+      <div class="flex items-center gap-3">
+        <i class="fas fa-${type === 'success' ? 'check' : type === 'error' ? 'times' : 'info'}-circle"></i>
+        <span>${message}</span>
+      </div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    // Animation d'entrée
+    setTimeout(() => {
+      notification.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Animation de sortie
+    setTimeout(() => {
+      notification.style.transform = 'translateX(full)';
+      setTimeout(() => {
+        document.body.removeChild(notification);
+      }, 300);
+    }, 3000);
+  }
+
+  // Utilitaires
+  function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || 
+           document.querySelector('meta[name=csrf-token]')?.getAttribute('content') || '';
+  }
+
+  // Auto-refresh intelligent
+  function startAutoRefresh() {
+    setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        refreshStats();
+      }
+    }, 30000);
+  }
+
+  async function refreshStats() {
+    try {
+      const response = await fetch(window.location.href, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      });
+      
+      const html = await response.text();
+      const tempDiv = document.createElement('div');
+      tempDiv.innerHTML = html;
+      
+      // Mettre à jour les statistiques avec animation Seyni Properties
+      const newStats = tempDiv.querySelectorAll('.stat-card .text-4xl');
+      const currentStats = document.querySelectorAll('.stat-card .text-4xl');
+      
+      newStats.forEach((newStat, index) => {
+        if (currentStats[index] && currentStats[index].textContent !== newStat.textContent) {
+          currentStats[index].style.transform = 'scale(1.1)';
+          currentStats[index].style.color = '#23456b'; // Couleur principale Seyni
+          
+          setTimeout(() => {
+            currentStats[index].textContent = newStat.textContent;
+            currentStats[index].style.transform = 'scale(1)';
+            currentStats[index].style.color = '';
+          }, 200);
+        }
+      });
+    } catch (error) {
+      console.log('Erreur lors du refresh:', error);
+    }
+  }
+
+  // Raccourcis clavier
+  function setupKeyboardShortcuts() {
+    document.addEventListener('keydown', function(e) {
+      // Ctrl/Cmd + N pour nouvelle tâche
+      if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+        e.preventDefault();
+        window.location.href = "{% url 'employees:task_create' %}";
+      }
+      
+      // Ctrl/Cmd + I pour nouvelle intervention
+      if ((e.ctrlKey || e.metaKey) && e.key === 'i') {
+        e.preventDefault();
+        window.location.href = "{% url 'maintenance:intervention_create' %}";
+      }
+      
+      // Ctrl/Cmd + 1/2 pour changer d'onglet
+      if ((e.ctrlKey || e.metaKey) && e.key === '1') {
+        e.preventDefault();
+        switchTab('tasks');
+      }
+      
+      if ((e.ctrlKey || e.metaKey) && e.key === '2') {
+        e.preventDefault();
+        switchTab('interventions');
+      }
+      
+      // Ctrl/Cmd + F pour focus sur la recherche
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      }
+      
+      // Échap pour effacer la recherche
+      if (e.key === 'Escape') {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput.value) {
+          searchInput.value = '';
+          AppState.searchTerm = '';
+          filterContent();
+        }
+      }
+    });
+  }
+
+  // Animations d'apparition
+  function setupAnimations() {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.opacity = '1';
+          entry.target.style.transform = 'translateY(0)';
+        }
+      });
+    }, { threshold: 0.1 });
+
+    document.querySelectorAll('.fade-in-up').forEach(el => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(30px)';
+      el.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+      observer.observe(el);
+    });
+  }
+
+  // Initialisation
+  document.addEventListener('DOMContentLoaded', function() {
+    // Restaurer les préférences
+    const savedTab = localStorage.getItem('activeTab');
+    const savedView = localStorage.getItem('preferredView');
+    
+    if (savedTab && document.getElementById(savedTab + 'Content')) {
+      switchTab(savedTab);
+    }
+    
+    if (savedView) {
+      toggleView(savedView);
+    }
+    
+    // Event listeners
+    document.getElementById('clearAllFilters').addEventListener('click', function() {
+      AppState.filters = {};
+      document.getElementById('filterForm').reset();
+      updateActiveFilters();
+      document.getElementById('filterForm').submit();
+    });
+    
+    document.getElementById('sortBy').addEventListener('change', function() {
+      AppState.sortBy = this.value;
+      sortContent();
+    });
+    
+    document.getElementById('gridView').addEventListener('click', () => toggleView('grid'));
+    document.getElementById('listView').addEventListener('click', () => toggleView('list'));
+    
+    // Gestion des filtres
+    document.querySelectorAll('select[data-filter]').forEach(select => {
+      select.addEventListener('change', function() {
+        if (this.value) {
+          AppState.filters[this.dataset.filter] = this.value;
+        } else {
+          delete AppState.filters[this.dataset.filter];
+        }
+        updateActiveFilters();
+      });
+      
+      // Initialiser l'état des filtres
+      if (select.value) {
+        AppState.filters[select.dataset.filter] = select.value;
+      }
+    });
+    
+    // Configuration initiale
+    setupLiveSearch();
+    setupAnimations();
+    setupKeyboardShortcuts();
+    startAutoRefresh();
+    updateActiveFilters();
+    
+    // Animation des FAB avec couleurs Seyni Properties
+    setTimeout(() => {
+      document.querySelectorAll('.fab-button').forEach((btn, index) => {
+        btn.style.transform = 'scale(0) translateY(100px)';
+        setTimeout(() => {
+          btn.style.transition = 'all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+          btn.style.transform = 'scale(1) translateY(0)';
+        }, 500 + (index * 100));
+      });
+    }, 1000);
+    
+    // Message de bienvenue avec branding Seyni Properties
+    console.log(`
+    🏠 Seyni Properties - Gestion des Tâches & Interventions
+    
+    🚀 Raccourcis clavier disponibles:
+    • Ctrl/Cmd + N : Nouvelle tâche
+    • Ctrl/Cmd + I : Nouvelle intervention  
+    • Ctrl/Cmd + 1 : Onglet Tâches
+    • Ctrl/Cmd + 2 : Onglet Interventions
+    • Ctrl/Cmd + F : Rechercher
+    • Échap : Effacer la recherche
+    
+    🎨 Interface optimisée avec l'identité visuelle Seyni Properties
+    `);
+  });
+
+  // Gestion de la visibilité
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      refreshStats();
+    }
+  });
+</script>
+{% endblock %}

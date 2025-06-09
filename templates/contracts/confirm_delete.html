@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Supprimer {{ contract.contract_number }} - Seyni Properties{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-6">
+        <nav class="flex items-center text-sm text-gray-500 mb-2">
+            <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Tableau de bord</a>
+            <i class="fas fa-chevron-right text-xs mx-2"></i>
+            <a href="{% url 'contracts:list' %}" class="hover:text-blue-600">Contrats</a>
+            <i class="fas fa-chevron-right text-xs mx-2"></i>
+            <a href="{% url 'contracts:detail' contract.id %}" class="hover:text-blue-600">{{ contract.contract_number }}</a>
+            <i class="fas fa-chevron-right text-xs mx-2"></i>
+            <span class="text-gray-900">Supprimer</span>
+        </nav>
+        <h1 class="text-3xl font-bold text-red-600">
+            <i class="fas fa-exclamation-triangle mr-2"></i>
+            Confirmer la suppression
+        </h1>
+    </div>
+
+    <!-- Zone de confirmation -->
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 bg-red-50">
+            <h2 class="text-xl font-semibold text-red-800">
+                <i class="fas fa-trash mr-2"></i>
+                Suppression du contrat {{ contract.contract_number }}
+            </h2>
+        </div>
+        
+        <div class="p-6">
+            <!-- Avertissement -->
+            <div class="bg-red-50 border-l-4 border-red-400 p-4 mb-6">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle text-red-400 text-xl"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-lg font-medium text-red-800">
+                            Attention : Cette action est irréversible
+                        </h3>
+                        <div class="mt-2 text-sm text-red-700">
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>Le contrat sera définitivement supprimé de la base de données</li>
+                                <li>Toutes les factures associées seront également supprimées</li>
+                                <li>L'historique des paiements sera perdu</li>
+                                <li>Cette action ne peut pas être annulée</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détails du contrat -->
+            <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-3">
+                    Détails du contrat à supprimer :
+                </h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <span class="font-medium text-gray-700">Numéro :</span>
+                        <span class="text-gray-900">{{ contract.contract_number }}</span>
+                    </div>
+                    <div>
+                        <span class="font-medium text-gray-700">Statut :</span>
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                            {% if contract.status == 'active' %}bg-green-100 text-green-800
+                            {% elif contract.status == 'expired' %}bg-red-100 text-red-800
+                            {% elif contract.status == 'draft' %}bg-yellow-100 text-yellow-800
+                            {% else %}bg-gray-100 text-gray-800{% endif %}">
+                            {{ contract.get_status_display|default:contract.status|title }}
+                        </span>
+                    </div>
+                    <div>
+                        <span class="font-medium text-gray-700">Bien :</span>
+                        <span class="text-gray-900">{{ contract.property.name|default:contract.property }}</span>
+                    </div>
+                    <div>
+                        <span class="font-medium text-gray-700">Locataire :</span>
+                        <span class="text-gray-900">{{ contract.tenant.user.get_full_name }}</span>
+                    </div>
+                    <div>
+                        <span class="font-medium text-gray-700">Période :</span>
+                        <span class="text-gray-900">{{ contract.start_date|date:"d/m/Y" }} - {{ contract.end_date|date:"d/m/Y" }}</span>
+                    </div>
+                    <div>
+                        <span class="font-medium text-gray-700">Loyer :</span>
+                        <span class="text-gray-900">{{ contract.monthly_rent|floatformat:0 }} FCFA/mois</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternative recommandée -->
+            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 mb-6">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-lightbulb text-blue-400 text-xl"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-lg font-medium text-blue-800">
+                            Alternative recommandée
+                        </h3>
+                        <div class="mt-2 text-sm text-blue-700">
+                            <p class="mb-2">
+                                Au lieu de supprimer le contrat, vous pourriez :
+                            </p>
+                            <ul class="list-disc list-inside space-y-1">
+                                <li>Changer le statut en "Résilié" ou "Terminé"</li>
+                                <li>Conserver l'historique pour les rapports</li>
+                                <li>Archiver le contrat pour référence future</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Confirmation finale -->
+            <div class="border border-red-200 rounded-lg p-4 bg-red-25">
+                <div class="flex items-center mb-3">
+                    <input type="checkbox" id="confirm-deletion" 
+                           class="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded">
+                    <label for="confirm-deletion" class="ml-2 text-sm text-gray-900">
+                        Je comprends que cette action est irréversible et je souhaite supprimer définitivement ce contrat
+                    </label>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" id="confirm-understanding" 
+                           class="h-4 w-4 text-red-600 focus:ring-red-500 border-gray-300 rounded">
+                    <label for="confirm-understanding" class="ml-2 text-sm text-gray-900">
+                        J'ai lu et compris les conséquences de cette suppression
+                    </label>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="flex items-center justify-between pt-6 border-t border-gray-200 mt-6">
+                <a href="{% url 'contracts:detail' contract.id %}" 
+                   class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour au contrat
+                </a>
+                
+                <div class="flex space-x-3">
+                    <a href="{% url 'contracts:list' %}" 
+                       class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-list mr-2"></i>Liste des contrats
+                    </a>
+                    
+                    <form method="post" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" id="delete-button" disabled
+                                class="bg-red-600 hover:bg-red-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-trash mr-2"></i>Supprimer définitivement
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmDeletion = document.getElementById('confirm-deletion');
+    const confirmUnderstanding = document.getElementById('confirm-understanding');
+    const deleteButton = document.getElementById('delete-button');
+    
+    function checkConfirmations() {
+        if (confirmDeletion.checked && confirmUnderstanding.checked) {
+            deleteButton.disabled = false;
+            deleteButton.classList.remove('disabled:bg-gray-400', 'disabled:cursor-not-allowed');
+            deleteButton.classList.add('bg-red-600', 'hover:bg-red-700');
+        } else {
+            deleteButton.disabled = true;
+            deleteButton.classList.add('disabled:bg-gray-400', 'disabled:cursor-not-allowed');
+            deleteButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+        }
+    }
+    
+    confirmDeletion.addEventListener('change', checkConfirmations);
+    confirmUnderstanding.addEventListener('change', checkConfirmations);
+    
+    // Double confirmation avant suppression
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const finalConfirm = confirm(
+                'DERNIÈRE CONFIRMATION :\n\n' +
+                'Êtes-vous absolument certain de vouloir supprimer le contrat ' + 
+                '{{ contract.contract_number }} ?\n\n' +
+                'Cette action est IRRÉVERSIBLE.'
+            );
+            
+            if (!finalConfirm) {
+                e.preventDefault();
+                return false;
+            }
+        });
+    }
+});
+
+console.log('Template contracts/confirm_delete.html chargé avec succès');
+</script>
+{% endblock %}

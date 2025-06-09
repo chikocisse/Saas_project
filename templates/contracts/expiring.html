@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Contrats Expirant - Seyni Properties{% endblock %}
+
+{% block extra_css %}
+<style>
+    .urgent-card {
+        background: linear-gradient(145deg, #fef2f2, #fecaca);
+        border-left: 4px solid #ef4444;
+        animation: pulse-urgent 2s infinite;
+    }
+    
+    .soon-card {
+        background: linear-gradient(145deg, #fffbeb, #fef3c7);
+        border-left: 4px solid #f59e0b;
+    }
+    
+    @keyframes pulse-urgent {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.8; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-orange-50 via-white to-red-50">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b border-gray-200 mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-2">
+                        <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Dashboard</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <a href="{% url 'contracts:list' %}" class="hover:text-blue-600">Contrats</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <span class="text-gray-900">Expirations</span>
+                    </nav>
+                    <h1 class="text-3xl font-bold text-gray-900">
+                        <i class="fas fa-exclamation-triangle text-orange-600 mr-2"></i>
+                        Contrats Expirant
+                    </h1>
+                    <p class="text-gray-600 mt-1">Suivi des contrats nécessitant une attention immédiate</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="{% url 'contracts:list' %}" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-arrow-left mr-2"></i>Retour aux contrats
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Statistiques d'alerte -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-red-100 text-sm">Urgent (≤ 7 jours)</p>
+                        <p class="text-3xl font-bold">{{ urgent_contracts|length }}</p>
+                        <p class="text-xs text-red-200 mt-1">Action immédiate</p>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-orange-100 text-sm">Bientôt (≤ 30 jours)</p>
+                        <p class="text-3xl font-bold">{{ soon_contracts|length }}</p>
+                        <p class="text-xs text-orange-200 mt-1">À planifier</p>
+                    </div>
+                    <i class="fas fa-clock text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-yellow-500 to-yellow-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-yellow-100 text-sm">Total</p>
+                        <p class="text-3xl font-bold">{{ total_expiring }}</p>
+                        <p class="text-xs text-yellow-200 mt-1">Contrats concernés</p>
+                    </div>
+                    <i class="fas fa-list text-2xl opacity-80"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contrats urgents -->
+        {% if urgent_contracts %}
+        <div class="mb-8">
+            <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-200 bg-gradient-to-r from-red-500 to-red-600">
+                    <h2 class="text-xl font-semibold text-white">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        Contrats urgents (≤ 7 jours)
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-4">
+                        {% for contract in urgent_contracts %}
+                        <div class="urgent-card rounded-lg p-6">
+                            <div class="flex items-center justify-between">

@@ -1,0 +1,1711 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Enregistrements - Seyni Properties{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-hover {
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+    
+    .action-card {
+        border: 2px solid transparent;
+        transition: all 0.3s ease;
+    }
+    
+    .action-card:hover {
+        border-color: #3B82F6;
+        background-color: #F8FAFC;
+    }
+    
+    .recent-action {
+        transition: background-color 0.2s ease;
+    }
+    
+    .recent-action:hover {
+        background-color: #F1F5F9;
+    }
+
+    /* Animations pour les modals */
+    .modal-enter {
+        animation: modalEnter 0.3s ease-out;
+    }
+    
+    @keyframes modalEnter {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    /* Styles pour les notifications spéciales */
+    .credentials-notification {
+        background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        color: white;
+    }
+
+    .credentials-box {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="bg-white shadow-sm border-b">
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">📋 Enregistrements</h1>
+                <p class="mt-2 text-gray-600">Ajoutez rapidement de nouveaux éléments à votre système</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button class="bg-indigo-100 text-indigo-800 px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-200 transition-colors">
+                    <i class="fas fa-history mr-2"></i>Historique
+                </button>
+                <button class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 transition-colors">
+                    <i class="fas fa-download mr-2"></i>Export
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    
+    <!-- Statistiques rapides -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stats-card rounded-xl p-6 text-center">
+            <div class="text-3xl font-bold">{{ stats.biens_count }}</div>
+            <div class="text-sm opacity-90">Biens gérés</div>
+        </div>
+        <div class="bg-green-600 text-white rounded-xl p-6 text-center">
+            <div class="text-3xl font-bold">{{ stats.locataires_actifs }}</div>
+            <div class="text-sm opacity-90">Locataires actifs</div>
+        </div>
+        <div class="bg-orange-600 text-white rounded-xl p-6 text-center">
+            <div class="text-3xl font-bold">{{ stats.interventions_en_cours }}</div>
+            <div class="text-sm opacity-90">Interventions en cours</div>
+        </div>
+        <div class="bg-emerald-600 text-white rounded-xl p-6 text-center">
+            <div class="text-3xl font-bold">{{ stats.taux_paiement }}%</div>
+            <div class="text-sm opacity-90">Taux de paiement</div>
+        </div>
+    </div>
+
+    <!-- Actions rapides Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        
+        <!-- Nouveau Bien -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('bien')">
+            <div class="flex items-center mb-4">
+                <div class="bg-blue-100 p-3 rounded-lg">
+                    <i class="fas fa-home text-2xl text-blue-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouveau Bien</h3>
+                    <p class="text-sm text-gray-500">Ajouter une propriété</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded-full">Immobilier</span>
+            </div>
+        </div>
+
+        <!-- Nouveau Locataire -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('locataire')">
+            <div class="flex items-center mb-4">
+                <div class="bg-green-100 p-3 rounded-lg">
+                    <i class="fas fa-user text-2xl text-green-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouveau Locataire</h3>
+                    <p class="text-sm text-gray-500">Enregistrer un client</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Client</span>
+            </div>
+        </div>
+
+        <!-- Nouveau Bailleur -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('bailleur')">
+            <div class="flex items-center mb-4">
+                <div class="bg-purple-100 p-3 rounded-lg">
+                    <i class="fas fa-building text-2xl text-purple-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouveau Bailleur</h3>
+                    <p class="text-sm text-gray-500">Propriétaire de bien</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">Partenaire</span>
+            </div>
+        </div>
+
+        <!-- Nouveau Contrat -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('contrat')">
+            <div class="flex items-center mb-4">
+                <div class="bg-yellow-100 p-3 rounded-lg">
+                    <i class="fas fa-file-contract text-2xl text-yellow-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouveau Contrat</h3>
+                    <p class="text-sm text-gray-500">Contrat de location</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">Légal</span>
+            </div>
+        </div>
+
+        <!-- Nouvelle Tâche -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('tache')">
+            <div class="flex items-center mb-4">
+                <div class="bg-indigo-100 p-3 rounded-lg">
+                    <i class="fas fa-tasks text-2xl text-indigo-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouvelle Tâche</h3>
+                    <p class="text-sm text-gray-500">Planifier une activité</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded-full">Planning</span>
+            </div>
+        </div>
+
+        <!-- Nouvel Employé -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('employe')">
+            <div class="flex items-center mb-4">
+                <div class="bg-teal-100 p-3 rounded-lg">
+                    <i class="fas fa-user-tie text-2xl text-teal-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouvel Employé</h3>
+                    <p class="text-sm text-gray-500">Ajouter un collaborateur</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded-full">RH</span>
+            </div>
+        </div>
+
+        <!-- Nouvelle Intervention -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('intervention')">
+            <div class="flex items-center mb-4">
+                <div class="bg-orange-100 p-3 rounded-lg">
+                    <i class="fas fa-tools text-2xl text-orange-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouvelle Intervention</h3>
+                    <p class="text-sm text-gray-500">Maintenance/Réparation</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded-full">Technique</span>
+            </div>
+        </div>
+
+        <!-- Nouveau Paiement -->
+        <div class="action-card card-hover bg-white rounded-xl shadow-sm p-6" onclick="openModal('paiement')">
+            <div class="flex items-center mb-4">
+                <div class="bg-emerald-100 p-3 rounded-lg">
+                    <i class="fas fa-money-bill-wave text-2xl text-emerald-600"></i>
+                </div>
+                <div class="ml-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Nouveau Paiement</h3>
+                    <p class="text-sm text-gray-500">Enregistrer un paiement</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">Finance</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions récentes -->
+    <div class="bg-white rounded-xl shadow-sm border p-6">
+        <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-semibold text-gray-900">🕒 Actions récentes</h3>
+            <button onclick="refreshRecentActions()" class="text-sm text-blue-600 hover:text-blue-800 transition-colors">
+                <i class="fas fa-sync-alt mr-1"></i>Actualiser
+            </button>
+        </div>
+        <div id="recent-actions-container" class="space-y-3">
+            {% for action in recent_actions %}
+            <div class="recent-action flex items-center justify-between py-3 px-4 rounded-lg border-b border-gray-100 last:border-0">
+                <div class="flex items-center">
+                    <div class="bg-{{ action.color }}-100 p-2 rounded-lg mr-4">
+                        <i class="{{ action.icon }} text-{{ action.color }}-600"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">{{ action.title }}</p>
+                        <p class="text-xs text-gray-500">{{ action.date|timesince }} ago</p>
+                    </div>
+                </div>
+                <span class="text-xs bg-{{ action.color }}-100 text-{{ action.color }}-800 px-2 py-1 rounded-full">{{ action.status }}</span>
+            </div>
+            {% empty %}
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-inbox text-3xl mb-2"></i>
+                <p>Aucune action récente</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal générique -->
+<div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+    <div class="bg-white rounded-xl shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto modal-enter">
+        <div class="p-6 border-b border-gray-200 sticky top-0 bg-white z-10">
+            <div class="flex items-center justify-between">
+                <h2 id="modal-title" class="text-xl font-semibold text-gray-900">Nouveau</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <div id="modal-content" class="p-6">
+            <!-- Le contenu sera chargé dynamiquement -->
+            <div class="text-center py-8">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+                <p class="text-gray-500 mt-4">Chargement...</p>
+            </div>
+        </div>
+        <div id="modal-actions" class="p-6 border-t border-gray-200 bg-gray-50 flex justify-end space-x-3 sticky bottom-0">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                Annuler
+            </button>
+            <button type="submit" id="modal-submit-btn" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                Enregistrer
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Zone de notifications -->
+<div id="notifications-container" class="fixed top-4 right-4 z-50 space-y-3 max-w-md">
+    <!-- Les notifications apparaîtront ici -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Configuration des modals
+const modalConfigs = {
+    bien: {
+        title: '🏠 Nouveau Bien Immobilier',
+        endpoint: '{% url "dashboard:nouveau_bien" %}',
+        color: 'blue'
+    },
+    locataire: {
+        title: '👤 Nouveau Locataire', 
+        endpoint: '{% url "dashboard:nouveau_locataire" %}',
+        color: 'green'
+    },
+    bailleur: {
+        title: '🏢 Nouveau Bailleur',
+        endpoint: '{% url "dashboard:nouveau_bailleur" %}',
+        color: 'purple'
+    },
+    contrat: {
+        title: '📄 Nouveau Contrat',
+        endpoint: '{% url "dashboard:nouveau_contrat" %}',
+        color: 'yellow'
+    },
+    tache: {
+        title: '✅ Nouvelle Tâche',
+        endpoint: '{% url "dashboard:nouvelle_tache" %}',
+        color: 'indigo'
+    },
+    employe: {
+        title: '👷 Nouvel Employé',
+        endpoint: '{% url "dashboard:nouvel_employe" %}',
+        color: 'teal'
+    },
+    intervention: {
+        title: '🔧 Nouvelle Intervention',
+        endpoint: '{% url "dashboard:nouvelle_intervention" %}',
+        color: 'orange'
+    },
+    paiement: {
+        title: '💰 Nouveau Paiement',
+        endpoint: '{% url "dashboard:nouveau_paiement" %}',
+        color: 'emerald'
+    }
+};
+
+// Variables globales
+let currentFormType = null;
+let notificationCounter = 0;
+
+function openModal(type) {
+    const config = modalConfigs[type];
+    if (!config) {
+        console.error('Configuration de modal non trouvée pour:', type);
+        return;
+    }
+    
+    currentFormType = type;
+    const modal = document.getElementById('modal');
+    const title = document.getElementById('modal-title');
+    const content = document.getElementById('modal-content');
+    const submitBtn = document.getElementById('modal-submit-btn');
+    
+    // Mise à jour du titre et style du bouton
+    title.textContent = config.title;
+    updateSubmitButtonStyle(submitBtn, config.color);
+    
+    // Afficher le modal avec animation
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.body.style.overflow = 'hidden'; // Empêcher le scroll de la page
+    
+    // Charger le contenu du formulaire
+    loadModalContent(type, config.endpoint);
+}
+
+function updateSubmitButtonStyle(btn, color) {
+    const colorClasses = {
+        blue: 'bg-blue-600 hover:bg-blue-700',
+        green: 'bg-green-600 hover:bg-green-700',
+        purple: 'bg-purple-600 hover:bg-purple-700',
+        yellow: 'bg-yellow-600 hover:bg-yellow-700',
+        indigo: 'bg-indigo-600 hover:bg-indigo-700',
+        teal: 'bg-teal-600 hover:bg-teal-700',
+        orange: 'bg-orange-600 hover:bg-orange-700',
+        emerald: 'bg-emerald-600 hover:bg-emerald-700'
+    };
+    
+    const colorClass = colorClasses[color] || colorClasses.blue;
+    btn.className = `px-4 py-2 ${colorClass} text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed`;
+}
+
+function loadModalContent(type, endpoint) {
+    const content = document.getElementById('modal-content');
+    
+    // Afficher loader personnalisé
+    content.innerHTML = `
+        <div class="text-center py-12">
+            <div class="inline-flex items-center px-4 py-2 font-semibold leading-6 text-sm shadow rounded-md text-blue-600 bg-blue-100 transition ease-in-out duration-150">
+                <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Chargement du formulaire...
+            </div>
+        </div>
+    `;
+    
+    // Charger le formulaire via AJAX
+    fetch(endpoint, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        content.innerHTML = generateForm(type, data);
+        setupFormHandlers(type, endpoint);
+        setupFormValidation();
+    })
+    .catch(error => {
+        console.error('Erreur lors du chargement:', error);
+        handleFormError(error, type);
+    });
+}
+
+function generateForm(type, data) {
+    try {
+        switch(type) {
+            case 'bien':
+                return generateBienForm(data);
+            case 'locataire':
+                return generateLocataireForm(data);
+            case 'bailleur':
+                return generateBailleurForm(data);
+            case 'contrat':
+                return generateContratForm(data);
+            case 'tache':
+                return generateTacheForm(data);
+            case 'employe':
+                return generateEmployeForm(data);
+            case 'intervention':
+                return generateInterventionForm(data);
+            case 'paiement':
+                return generatePaiementForm(data);
+            default:
+                throw new Error(`Type de formulaire non supporté: ${type}`);
+        }
+    } catch (error) {
+        console.error(`Erreur lors de la génération du formulaire ${type}:`, error);
+        return `
+            <div class="text-center py-8 text-red-600">
+                <i class="fas fa-exclamation-triangle text-4xl mb-4"></i>
+                <h3 class="text-lg font-semibold mb-2">Erreur de génération</h3>
+                <p class="text-sm text-gray-600">Impossible de générer le formulaire pour ${type}</p>
+                <p class="text-xs text-gray-500 mt-2">${error.message}</p>
+            </div>
+        `;
+    }
+}
+
+function generateBienForm(data) {
+    const landlordsOptions = generateSelectOptions(data.landlords, 'id', 'name', 'Sélectionner un bailleur...');
+    const propertyTypesOptions = generateSelectOptions(data.property_types, 0, 1, 'Sélectionner...');
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Nom du bien <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="Villa Almadies">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Type de bien <span class="text-red-500">*</span>
+                    </label>
+                    <select name="property_type" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        ${propertyTypesOptions}
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Adresse <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="address" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="Adresse complète">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Quartier</label>
+                    <input type="text" name="neighborhood" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="Almadies">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Ville</label>
+                    <input type="text" name="city" value="Dakar" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Loyer de base (FCFA) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="base_rent" required min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="150000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Charges (FCFA)</label>
+                    <input type="number" name="charges" min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="25000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Superficie (m²)</label>
+                    <input type="number" name="surface_area" min="0" step="0.01" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="45">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de pièces</label>
+                    <input type="number" name="rooms_count" min="1" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="3">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nombre de chambres</label>
+                    <input type="number" name="bedrooms_count" min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                           placeholder="2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Bailleur <span class="text-red-500">*</span>
+                    </label>
+                    <select name="landlord_id" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        ${landlordsOptions}
+                    </select>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="checkbox" name="is_furnished" id="is_furnished" 
+                           class="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                    <label for="is_furnished" class="text-sm text-gray-700">Bien meublé</label>
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generateLocataireForm(data) {
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Prénom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="first_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="Aminata">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Nom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="last_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="Diallo">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email <span class="text-red-500">*</span>
+                    </label>
+                    <input type="email" name="email" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="aminata@email.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Téléphone <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel" name="phone" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="+221 70 123 45 67">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <input type="text" name="address" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="Adresse complète">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date d'entrée <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="date_entree" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Pièce d'identité <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="piece_identite" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="CNI123456789">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Profession</label>
+                    <input type="text" name="situation_professionnelle" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="Enseignante">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Revenus mensuels (FCFA)</label>
+                    <input type="number" name="revenus_mensuels" min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                           placeholder="300000">
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generateBailleurForm(data) {
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Prénom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="first_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="Moussa">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Nom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="last_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="Fall">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email <span class="text-red-500">*</span>
+                    </label>
+                    <input type="email" name="email" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="moussa@email.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Téléphone <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel" name="phone" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="+221 77 123 45 67">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Adresse</label>
+                    <input type="text" name="address" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="Adresse complète">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type de bailleur</label>
+                    <select name="landlord_type" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                        <option value="individual">Particulier</option>
+                        <option value="company">Entreprise</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Taux de commission (%)</label>
+                    <input type="number" name="commission_rate" value="10.00" min="0" max="100" step="0.01" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Nom de l'entreprise</label>
+                    <input type="text" name="company_name" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="Optionnel">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Numéro SIRET</label>
+                    <input type="text" name="siret_number" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500" 
+                           placeholder="Optionnel">
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generateContratForm(data) {
+    const propertiesOptions = generateSelectOptions(data.properties, 'id', 'name', 'Sélectionner un bien...', true);
+    const tenantsOptions = generateSelectOptions(data.tenants, 'id', 'name', 'Sélectionner un locataire...');
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Bien <span class="text-red-500">*</span>
+                    </label>
+                    <select name="property_id" required onchange="updateRentFields(this)" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500">
+                        ${propertiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Locataire <span class="text-red-500">*</span>
+                    </label>
+                    <select name="tenant_id" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500">
+                        ${tenantsOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date de début <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="start_date" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date de fin <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="end_date" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Loyer mensuel (FCFA) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="monthly_rent" required min="0" id="monthly_rent_field" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500" 
+                           placeholder="150000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Charges mensuelles (FCFA)</label>
+                    <input type="number" name="monthly_charges" min="0" id="monthly_charges_field" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500" 
+                           placeholder="25000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Dépôt de garantie (FCFA) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="security_deposit" required min="0" id="security_deposit_field" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500" 
+                           placeholder="150000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Frais d'agence (FCFA)</label>
+                    <input type="number" name="agency_fees" min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500" 
+                           placeholder="50000">
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generateTacheForm(data) {
+    const employeesOptions = generateSelectOptions(data.employees, 'id', 'name', 'Sélectionner un employé...');
+    const propertiesOptions = generateSelectOptions(data.properties, 'id', 'name', 'Tâche générale');
+    const taskTypesOptions = generateSelectOptions(data.task_types, 0, 1, 'Sélectionner...');
+    const prioritiesOptions = generateSelectOptions(data.priorities, 0, 1);
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Titre de la tâche <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="titre" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                           placeholder="Nettoyage appartement 12">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Type de tâche <span class="text-red-500">*</span>
+                    </label>
+                    <select name="type_tache" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        ${taskTypesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Priorité</label>
+                    <select name="priorite" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        ${prioritiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Assigné à <span class="text-red-500">*</span>
+                    </label>
+                    <select name="assigne_a_id" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        ${employeesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Bien concerné</label>
+                    <select name="bien_id" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        ${propertiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date prévue <span class="text-red-500">*</span>
+                    </label>
+                    <input type="datetime-local" name="date_prevue" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Durée estimée (minutes)</label>
+                    <input type="number" name="duree_estimee" min="15" step="15" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                           placeholder="60">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea name="description" rows="3" 
+                              class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" 
+                              placeholder="Description détaillée de la tâche..."></textarea>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="checkbox" name="is_recurrente" id="is_recurrente" 
+                           class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                    <label for="is_recurrente" class="text-sm text-gray-700">Tâche récurrente</label>
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generateEmployeForm(data) {
+    const employeeTypesOptions = generateSelectOptions(data.employee_types, 0, 1, 'Sélectionner...');
+    const specialtiesOptions = generateSelectOptions(data.specialties, 0, 1, 'Sélectionner...');
+    const competenceLevelsOptions = generateSelectOptions(data.competence_levels, 0, 1);
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Prénom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="first_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="Ousmane">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Nom <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="last_name" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="Sow">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email <span class="text-red-500">*</span>
+                    </label>
+                    <input type="email" name="email" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="ousmane@email.com">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Téléphone personnel <span class="text-red-500">*</span>
+                    </label>
+                    <input type="tel" name="phone" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="+221 76 123 45 67">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone professionnel</label>
+                    <input type="tel" name="telephone_professionnel" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="+221 77 123 45 67">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Type d'employé <span class="text-red-500">*</span>
+                    </label>
+                    <select name="user_type" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                        ${employeeTypesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Spécialité <span class="text-red-500">*</span>
+                    </label>
+                    <select name="specialite" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                        ${specialtiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Niveau de compétence</label>
+                    <select name="niveau_competence" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                        ${competenceLevelsOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date d'embauche <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="date_embauche" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Salaire mensuel (FCFA)</label>
+                    <input type="number" name="salaire" min="0" step="1000" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500" 
+                           placeholder="200000">
+                </div>
+            </div>
+            
+            <!-- Information sur les identifiants générés -->
+            <div class="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                <div class="flex items-center mb-2">
+                    <i class="fas fa-info-circle text-blue-600 mr-2"></i>
+                    <h4 class="text-sm font-medium text-blue-900">Information importante</h4>
+                </div>
+                <p class="text-sm text-blue-800">
+                    Un nom d'utilisateur et un mot de passe temporaire seront générés automatiquement 
+                    et affichés après la création du compte.
+                </p>
+            </div>
+        </form>
+    `;
+}
+
+function generateInterventionForm(data) {
+    const propertiesOptions = generateSelectOptions(data.properties, 'id', 'name', 'Sélectionner un bien...');
+    const tenantsOptions = generateSelectOptions(data.tenants, 'id', 'name', 'Signalement interne');
+    const techniciansOptions = generateSelectOptions(data.technicians, 'id', 'name', 'À assigner plus tard');
+    const interventionTypesOptions = generateSelectOptions(data.intervention_types, 0, 1, 'Sélectionner...');
+    const prioritiesOptions = generateSelectOptions(data.priorities, 0, 1);
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Titre de l'intervention <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" name="titre" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500" 
+                           placeholder="Réparation fuite d'eau">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Bien concerné <span class="text-red-500">*</span>
+                    </label>
+                    <select name="bien_id" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        ${propertiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Type d'intervention <span class="text-red-500">*</span>
+                    </label>
+                    <select name="type_intervention" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        ${interventionTypesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Priorité</label>
+                    <select name="priorite" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        ${prioritiesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Technicien assigné</label>
+                    <select name="technicien_id" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        ${techniciansOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Locataire concerné</label>
+                    <select name="locataire_id" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        ${tenantsOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Coût estimé (FCFA)</label>
+                    <input type="number" name="cout_estime" min="0" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500" 
+                           placeholder="25000">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Description du problème <span class="text-red-500">*</span>
+                    </label>
+                    <textarea name="description" rows="3" required 
+                              class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500" 
+                              placeholder="Description détaillée du problème..."></textarea>
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+function generatePaiementForm(data) {
+    const invoicesOptions = generateInvoiceOptions(data.invoices);
+    const paymentMethodsOptions = generateSelectOptions(data.payment_methods, 0, 1, 'Sélectionner...');
+    
+    return `
+        <form id="modal-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Facture à payer <span class="text-red-500">*</span>
+                    </label>
+                    <select name="facture_id" required onchange="updatePaymentAmount(this)" 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        ${invoicesOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Montant (FCFA) <span class="text-red-500">*</span>
+                    </label>
+                    <input type="number" name="montant" required min="0" id="payment_amount_field" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                           placeholder="150000">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Date de paiement <span class="text-red-500">*</span>
+                    </label>
+                    <input type="date" name="date_paiement" required 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Moyen de paiement <span class="text-red-500">*</span>
+                    </label>
+                    <select name="moyen_paiement" required 
+                            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        ${paymentMethodsOptions}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Référence transaction</label>
+                    <input type="text" name="reference_transaction" 
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                           placeholder="OM123456789">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Commentaire</label>
+                    <textarea name="commentaire" rows="2" 
+                              class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" 
+                              placeholder="Commentaire optionnel..."></textarea>
+                </div>
+            </div>
+        </form>
+    `;
+}
+
+// Fonctions utilitaires pour génération d'options
+function generateSelectOptions(items, valueField, textField, defaultOption = '', hasDataAttrs = false) {
+    if (!items || !Array.isArray(items)) {
+        return defaultOption ? `<option value="">${defaultOption}</option>` : '';
+    }
+    
+    let options = defaultOption ? `<option value="">${defaultOption}</option>` : '';
+    
+    items.forEach(item => {
+        if (Array.isArray(item)) {
+            // Pour les tuples Django (value, label)
+            options += `<option value="${item[0]}">${item[1]}</option>`;
+        } else if (typeof item === 'object') {
+            // Pour les objets avec propriétés
+            const value = item[valueField];
+            const text = item[textField];
+            let dataAttrs = '';
+            
+            if (hasDataAttrs) {
+                // Ajouter des attributs data pour les propriétés
+                if (item.rent) dataAttrs += ` data-rent="${item.rent}"`;
+                if (item.charges) dataAttrs += ` data-charges="${item.charges}"`;
+            }
+            
+            options += `<option value="${value}"${dataAttrs}>${text}</option>`;
+        }
+    });
+    
+    return options;
+}
+
+function generateInvoiceOptions(invoices) {
+    if (!invoices || invoices.length === 0) {
+        return '<option value="">Aucune facture impayée</option>';
+    }
+    
+    let options = '<option value="">Sélectionner une facture...</option>';
+    invoices.forEach(inv => {
+        const amount = typeof inv.montant === 'number' ? inv.montant.toLocaleString() : inv.montant;
+        options += `<option value="${inv.id}" data-amount="${inv.montant}">${inv.numero} - ${inv.locataire} (${amount} FCFA)</option>`;
+    });
+    
+    return options;
+}
+
+// Fonctions pour mettre à jour les champs automatiquement
+function updatePaymentAmount(selectElement) {
+    const selectedOption = selectElement.options[selectElement.selectedIndex];
+    if (selectedOption.value) {
+        const amount = selectedOption.getAttribute('data-amount');
+        if (amount) {
+            document.getElementById('payment_amount_field').value = amount;
+        }
+    }
+}
+
+function updateRentFields(selectElement) {
+    const selectedOption = selectElement.options[selectElement.selectedIndex];
+    if (selectedOption.value) {
+        const rent = selectedOption.getAttribute('data-rent');
+        const charges = selectedOption.getAttribute('data-charges');
+        
+        if (rent) {
+            document.getElementById('monthly_rent_field').value = rent;
+            document.getElementById('security_deposit_field').value = rent; // Dépôt = loyer de base
+        }
+        if (charges) {
+            document.getElementById('monthly_charges_field').value = charges;
+        }
+    }
+}
+
+function setupFormHandlers(type, endpoint) {
+    const form = document.getElementById('modal-form');
+    const submitBtn = document.getElementById('modal-submit-btn');
+    
+    // Définir les dates par défaut après chargement du formulaire
+    setTimeout(() => {
+        setDefaultDates();
+    }, 100);
+    
+    submitBtn.onclick = function(e) {
+        e.preventDefault();
+        if (validateForm(form)) {
+            submitForm(form, endpoint);
+        }
+    };
+    
+    form.onsubmit = function(e) {
+        e.preventDefault();
+        if (validateForm(form)) {
+            submitForm(form, endpoint);
+        }
+    };
+}
+
+function setupFormValidation() {
+    // Validation en temps réel
+    const form = document.getElementById('modal-form');
+    if (!form) return;
+    
+    const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
+    inputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            validateField(this);
+        });
+        
+        input.addEventListener('input', function() {
+            clearFieldError(this);
+        });
+    });
+    
+    // Validation spécifique pour les emails
+    const emailInputs = form.querySelectorAll('input[type="email"]');
+    emailInputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            validateEmail(this);
+        });
+    });
+    
+    // Validation pour les numéros de téléphone
+    const phoneInputs = form.querySelectorAll('input[type="tel"]');
+    phoneInputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            validatePhone(this);
+        });
+    });
+}
+
+function validateForm(form) {
+    let isValid = true;
+    const requiredFields = form.querySelectorAll('input[required], select[required], textarea[required]');
+    
+    requiredFields.forEach(field => {
+        if (!validateField(field)) {
+            isValid = false;
+        }
+    });
+    
+    // Validations spécifiques
+    const emailFields = form.querySelectorAll('input[type="email"]');
+    emailFields.forEach(field => {
+        if (field.value && !validateEmail(field)) {
+            isValid = false;
+        }
+    });
+    
+    return isValid;
+}
+
+function validateField(field) {
+    const value = field.value.trim();
+    let isValid = true;
+    
+    if (field.hasAttribute('required') && !value) {
+        showFieldError(field, 'Ce champ est requis');
+        isValid = false;
+    } else if (field.type === 'email' && value && !isValidEmail(value)) {
+        showFieldError(field, 'Email invalide');
+        isValid = false;
+    } else if (field.type === 'tel' && value && !isValidPhone(value)) {
+        showFieldError(field, 'Numéro de téléphone invalide');
+        isValid = false;
+    } else {
+        clearFieldError(field);
+    }
+    
+    return isValid;
+}
+
+function validateEmail(field) {
+    const value = field.value.trim();
+    if (value && !isValidEmail(value)) {
+        showFieldError(field, 'Email invalide');
+        return false;
+    }
+    clearFieldError(field);
+    return true;
+}
+
+function validatePhone(field) {
+    const value = field.value.trim();
+    if (value && !isValidPhone(value)) {
+        showFieldError(field, 'Format: +221 XX XXX XX XX');
+        return false;
+    }
+    clearFieldError(field);
+    return true;
+}
+
+function isValidEmail(email) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(email);
+}
+
+function isValidPhone(phone) {
+    // Format sénégalais: +221 XX XXX XX XX ou variations
+    const phoneRegex = /^(\+221|221)?\s?[0-9]{2}\s?[0-9]{3}\s?[0-9]{2}\s?[0-9]{2}$/;
+    return phoneRegex.test(phone.replace(/\s+/g, ' '));
+}
+
+function showFieldError(field, message) {
+    clearFieldError(field);
+    
+    field.classList.add('border-red-500', 'focus:ring-red-500', 'focus:border-red-500');
+    field.classList.remove('border-gray-300');
+    
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'field-error text-red-600 text-xs mt-1';
+    errorDiv.textContent = message;
+    
+    field.parentNode.appendChild(errorDiv);
+}
+
+function clearFieldError(field) {
+    field.classList.remove('border-red-500', 'focus:ring-red-500', 'focus:border-red-500');
+    field.classList.add('border-gray-300');
+    
+    const existingError = field.parentNode.querySelector('.field-error');
+    if (existingError) {
+        existingError.remove();
+    }
+}
+
+function setDefaultDates() {
+    // Définir la date d'aujourd'hui par défaut
+    const today = new Date().toISOString().split('T')[0];
+    const dateFields = document.querySelectorAll('input[type="date"]');
+    dateFields.forEach(field => {
+        if (!field.value) {
+            if (field.name === 'date_paiement' || field.name === 'date_embauche') {
+                field.value = today;
+            }
+        }
+    });
+    
+    // Pour les champs datetime-local (tâches)
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    const datetimeLocal = now.toISOString().slice(0, 16);
+    
+    const datetimeFields = document.querySelectorAll('input[type="datetime-local"]');
+    datetimeFields.forEach(field => {
+        if (!field.value) {
+            field.value = datetimeLocal;
+        }
+    });
+}
+
+function submitForm(form, endpoint) {
+    const submitBtn = document.getElementById('modal-submit-btn');
+    const originalText = submitBtn.textContent;
+    
+    // Désactiver le bouton et afficher loader
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Enregistrement...';
+    
+    const formData = new FormData(form);
+    
+    fetch(endpoint, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            closeModal();
+            
+            // Message de succès personnalisé avec identifiants si disponibles
+            if (data.username && data.temp_password) {
+                showCredentialsNotification(data.username, data.temp_password, data.message);
+            } else {
+                showNotification('success', 'Succès !', data.message);
+            }
+            
+            // Redirection optionnelle
+            if (data.redirect_url) {
+                setTimeout(() => {
+                    window.location.href = data.redirect_url;
+                }, 3000);
+            } else {
+                // Rafraîchir les données sans recharger la page
+                refreshRecentActions();
+                setTimeout(() => {
+                    if (!data.username) { // Ne pas recharger si c'est un employé (pour voir les identifiants)
+                        window.location.reload();
+                    }
+                }, 2000);
+            }
+        } else {
+            // Gestion des erreurs de validation
+            if (data.errors) {
+                handleFormErrors(data.errors);
+            } else {
+                showNotification('error', 'Erreur', data.error || 'Une erreur est survenue');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        showNotification('error', 'Erreur de connexion', 'Impossible de contacter le serveur. Vérifiez votre connexion.');
+    })
+    .finally(() => {
+        // Réactiver le bouton
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+    });
+}
+
+function handleFormErrors(errors) {
+    // Afficher les erreurs de champs
+    Object.keys(errors).forEach(fieldName => {
+        const field = document.querySelector(`[name="${fieldName}"]`);
+        if (field) {
+            const errorMessage = Array.isArray(errors[fieldName]) ? errors[fieldName][0] : errors[fieldName];
+            showFieldError(field, errorMessage);
+        }
+    });
+    
+    // Afficher notification générale
+    showNotification('error', 'Erreurs de validation', 'Veuillez corriger les erreurs dans le formulaire');
+}
+
+function handleFormError(error, type) {
+    console.error(`Erreur ${type}:`, error);
+    
+    const content = document.getElementById('modal-content');
+    content.innerHTML = `
+        <div class="text-center py-12">
+            <div class="text-red-600 mb-4">
+                <i class="fas fa-exclamation-triangle text-4xl mb-4"></i>
+                <h3 class="text-lg font-semibold mb-2">Erreur de chargement</h3>
+            </div>
+            <p class="text-gray-600 mb-4">Impossible de charger le formulaire pour le moment.</p>
+            <div class="text-sm text-gray-500 bg-gray-50 p-3 rounded-lg mb-4">
+                <p><strong>Type:</strong> ${type}</p>
+                <p><strong>Erreur:</strong> ${error.message || 'Erreur inconnue'}</p>
+            </div>
+            <div class="space-x-3">
+                <button onclick="loadModalContent('${currentFormType}', '${modalConfigs[currentFormType].endpoint}')" 
+                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    Réessayer
+                </button>
+                <button onclick="closeModal()" 
+                        class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    `;
+}
+
+function closeModal() {
+    const modal = document.getElementById('modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.body.style.overflow = ''; // Restaurer le scroll
+    
+    // Nettoyer le formulaire
+    const form = document.getElementById('modal-form');
+    if (form) {
+        form.reset();
+    }
+    
+    // Réinitialiser les variables
+    currentFormType = null;
+}
+
+function showCredentialsNotification(username, password, message) {
+    const notification = createNotificationElement('credentials');
+    
+    notification.innerHTML = `
+        <div class="credentials-notification p-6 rounded-lg text-white">
+            <div class="flex items-start">
+                <i class="fas fa-check-circle text-white mt-1 mr-3 text-xl"></i>
+                <div class="flex-1">
+                    <h3 class="text-lg font-semibold mb-2">Employé créé avec succès !</h3>
+                    <p class="text-sm opacity-90 mb-4">${message}</p>
+                    
+                    <div class="credentials-box rounded-lg p-4 mb-4">
+                        <h4 class="font-medium mb-3 flex items-center">
+                            <i class="fas fa-key mr-2"></i>
+                            Identifiants générés
+                        </h4>
+                        <div class="space-y-2 text-sm font-mono">
+                            <div class="flex justify-between items-center">
+                                <span>Nom d'utilisateur :</span>
+                                <code class="bg-white bg-opacity-20 px-2 py-1 rounded">${username}</code>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span>Mot de passe :</span>
+                                <code class="bg-white bg-opacity-20 px-2 py-1 rounded">${password}</code>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <p class="text-xs opacity-80">
+                        ⚠️ Notez ces identifiants et transmettez-les à l'employé. 
+                        Il devra changer son mot de passe lors de sa première connexion.
+                    </p>
+                </div>
+                <button onclick="removeNotification(this)" 
+                        class="ml-4 text-white hover:text-gray-200 text-xl font-bold">
+                    ×
+                </button>
+            </div>
+        </div>
+    `;
+    
+    showNotificationElement(notification, 12000); // 12 secondes pour laisser le temps de noter
+}
+
+function showNotification(type, title, message) {
+    const notification = createNotificationElement(type);
+    
+    const configs = {
+        success: {
+            icon: 'fas fa-check-circle',
+            bgClass: 'bg-green-50 border-green-200',
+            iconClass: 'text-green-600',
+            titleClass: 'text-green-900',
+            messageClass: 'text-green-800'
+        },
+        error: {
+            icon: 'fas fa-exclamation-circle',
+            bgClass: 'bg-red-50 border-red-200',
+            iconClass: 'text-red-600',
+            titleClass: 'text-red-900',
+            messageClass: 'text-red-800'
+        },
+        warning: {
+            icon: 'fas fa-exclamation-triangle',
+            bgClass: 'bg-yellow-50 border-yellow-200',
+            iconClass: 'text-yellow-600',
+            titleClass: 'text-yellow-900',
+            messageClass: 'text-yellow-800'
+        },
+        info: {
+            icon: 'fas fa-info-circle',
+            bgClass: 'bg-blue-50 border-blue-200',
+            iconClass: 'text-blue-600',
+            titleClass: 'text-blue-900',
+            messageClass: 'text-blue-800'
+        }
+    };
+    
+    const config = configs[type] || configs.success;
+    
+    notification.innerHTML = `
+        <div class="${config.bgClass} border rounded-lg shadow-lg p-4 min-w-[300px] max-w-md">
+            <div class="flex items-start">
+                <i class="${config.icon} ${config.iconClass} mt-1 mr-3"></i>
+                <div class="flex-1">
+                    <h4 class="font-medium ${config.titleClass}">${title}</h4>
+                    <p class="text-sm ${config.messageClass} mt-1">${message}</p>
+                </div>
+                <button onclick="removeNotification(this)" 
+                        class="ml-4 text-gray-400 hover:text-gray-600 text-lg font-bold">
+                    ×
+                </button>
+            </div>
+        </div>
+    `;
+    
+    showNotificationElement(notification, 5000);
+}
+
+function createNotificationElement(type) {
+    const notification = document.createElement('div');
+    notification.className = `notification-item transform translate-x-full transition-transform duration-300 ease-in-out mb-3`;
+    notification.setAttribute('data-type', type);
+    
+    const container = document.getElementById('notifications-container');
+    container.appendChild(notification);
+    
+    return notification;
+}
+
+function showNotificationElement(notification, duration = 5000) {
+    // Afficher avec animation
+    setTimeout(() => {
+        notification.classList.remove('translate-x-full');
+        notification.classList.add('translate-x-0');
+    }, 100);
+    
+    // Masquer automatiquement
+    setTimeout(() => {
+        removeNotification(notification);
+    }, duration);
+}
+
+function removeNotification(element) {
+    const notification = element.closest('.notification-item');
+    if (notification) {
+        notification.classList.add('translate-x-full');
+        setTimeout(() => {
+            if (notification.parentElement) {
+                notification.remove();
+            }
+        }, 300);
+    }
+}
+
+function refreshRecentActions() {
+    const container = document.getElementById('recent-actions-container');
+    if (!container) return;
+    
+    // Afficher un loader
+    container.innerHTML = `
+        <div class="text-center py-8">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="text-gray-500 mt-2 text-sm">Actualisation...</p>
+        </div>
+    `;
+    
+    // Simuler un appel AJAX pour rafraîchir les actions récentes
+    fetch(window.location.href, {
+        method: 'GET',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.text())
+    .then(html => {
+        // Parser le HTML retourné et extraire la section des actions récentes
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const newContainer = doc.getElementById('recent-actions-container');
+        
+        if (newContainer) {
+            container.innerHTML = newContainer.innerHTML;
+        }
+    })
+    .catch(error => {
+        console.error('Erreur lors de l\'actualisation:', error);
+        container.innerHTML = `
+            <div class="text-center py-8 text-red-600">
+                <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+                <p class="text-sm">Erreur lors de l'actualisation</p>
+            </div>
+        `;
+    });
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Event listeners globaux
+document.addEventListener('DOMContentLoaded', function() {
+    // Fermer le modal en cliquant en dehors
+    const modal = document.getElementById('modal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    }
+    
+    // Fermer le modal avec la touche Escape
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            const modal = document.getElementById('modal');
+            if (modal && !modal.classList.contains('hidden')) {
+                closeModal();
+            }
+        }
+    });
+    
+    // Auto-actualisation des actions récentes toutes les 30 secondes
+    setInterval(refreshRecentActions, 30000);
+});
+
+// Gestion des erreurs globales JavaScript
+window.addEventListener('error', function(e) {
+    console.error('Erreur JavaScript globale:', e.error);
+    showNotification('error', 'Erreur technique', 'Une erreur technique est survenue. Veuillez actualiser la page.');
+});
+
+// Fonction de debug (à supprimer en production)
+function debugModalConfig(type) {
+    console.log('Configuration pour', type, ':', modalConfigs[type]);
+}
+</script>
+{% endblock %}

@@ -43,7 +43,8 @@ INSTALLED_APPS = [
     'rest_framework',
     'corsheaders',
     'django_filters',
-    
+    'widget_tweaks',
+
     # Core application
     'apps.core',
     

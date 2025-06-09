@@ -1,0 +1,1272 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+{% if edit_mode %}Modifier la tâche{% else %}Nouvelle tâche{% endif %} - Seyni Properties
+{% endblock %}
+
+{% block extra_css %}
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+* {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Variables Seyni Properties */
+:root {
+    --seyni-primary: #23456b;
+    --seyni-secondary: #a25946;
+    --seyni-accent: #8b4b6b;
+    --seyni-primary-light: rgba(35, 69, 107, 0.1);
+    --seyni-secondary-light: rgba(162, 89, 70, 0.1);
+}
+
+.task-form-container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: linear-gradient(145deg, #ffffff 0%, #f8fafc 100%);
+    border-radius: 24px;
+    box-shadow: 0 20px 60px rgba(35, 69, 107, 0.15), 0 4px 20px rgba(162, 89, 70, 0.08);
+    overflow: hidden;
+    border: 1px solid rgba(162, 89, 70, 0.2);
+    position: relative;
+}
+
+.task-form-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, var(--seyni-primary), var(--seyni-secondary), var(--seyni-accent));
+}
+
+.form-header {
+    background: linear-gradient(135deg, var(--seyni-primary) 0%, var(--seyni-secondary) 100%);
+    color: white;
+    padding: 3rem 2rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.form-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='4'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    animation: float 20s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+.form-header h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    font-weight: 700;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.form-header h1 i {
+    padding: 0.5rem;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+}
+
+.form-header p {
+    margin: 1rem 0 0 0;
+    opacity: 0.9;
+    font-size: 1.1rem;
+    position: relative;
+    z-index: 1;
+}
+
+.form-body {
+    padding: 3rem;
+}
+
+.form-grid {
+    display: grid;
+    gap: 2rem;
+    margin-bottom: 2rem;
+}
+
+.form-grid.two-cols {
+    grid-template-columns: 1fr 1fr;
+}
+
+.form-grid.three-cols {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.form-group {
+    position: relative;
+}
+
+.form-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    color: var(--seyni-primary);
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+}
+
+.form-icon {
+    color: var(--seyni-secondary);
+    width: 20px;
+    height: 20px;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--seyni-secondary-light);
+    border-radius: 8px;
+    padding: 6px;
+    transition: all 0.3s ease;
+}
+
+.form-group:hover .form-icon {
+    background: var(--seyni-secondary);
+    color: white;
+    transform: scale(1.1);
+}
+
+.form-input, .form-select, .form-textarea {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    border: 2px solid rgba(162, 89, 70, 0.2);
+    border-radius: 16px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+    position: relative;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+    outline: none;
+    border-color: var(--seyni-primary);
+    background: white;
+    box-shadow: 0 0 0 4px var(--seyni-primary-light), 0 8px 30px rgba(35, 69, 107, 0.15);
+    transform: translateY(-2px);
+}
+
+.form-input:hover, .form-select:hover, .form-textarea:hover {
+    border-color: var(--seyni-secondary);
+    background: white;
+}
+
+.form-textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.6;
+}
+
+.form-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    padding: 1rem;
+    background: var(--seyni-primary-light);
+    border-radius: 12px;
+    border: 1px solid rgba(35, 69, 107, 0.2);
+    transition: all 0.3s ease;
+}
+
+.form-checkbox:hover {
+    background: rgba(35, 69, 107, 0.15);
+    border-color: var(--seyni-primary);
+}
+
+.form-checkbox input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--seyni-primary);
+    cursor: pointer;
+}
+
+.form-checkbox label {
+    font-weight: 500;
+    color: var(--seyni-primary);
+    cursor: pointer;
+    margin: 0;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: flex-end;
+    padding-top: 2.5rem;
+    border-top: 2px solid rgba(162, 89, 70, 0.1);
+    margin-top: 2.5rem;
+}
+
+.btn {
+    padding: 1rem 2rem;
+    border-radius: 16px;
+    font-weight: 600;
+    font-size: 1rem;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-width: 140px;
+    position: relative;
+    overflow: hidden;
+}
+
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transition: left 0.5s ease;
+}
+
+.btn:hover::before {
+    left: 100%;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--seyni-primary) 0%, var(--seyni-secondary) 100%);
+    color: white;
+    box-shadow: 0 8px 30px rgba(35, 69, 107, 0.25);
+}
+
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(35, 69, 107, 0.35);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    color: white;
+    box-shadow: 0 8px 30px rgba(107, 114, 128, 0.25);
+}
+
+.btn-secondary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(107, 114, 128, 0.35);
+}
+
+.btn-outline {
+    background: rgba(255, 255, 255, 0.8);
+    color: var(--seyni-primary);
+    border: 2px solid rgba(162, 89, 70, 0.3);
+    backdrop-filter: blur(10px);
+}
+
+.btn-outline:hover {
+    border-color: var(--seyni-primary);
+    background: white;
+    color: var(--seyni-secondary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(35, 69, 107, 0.15);
+}
+
+.hidden {
+    display: none !important;
+}
+
+.recurrence-field {
+    display: none;
+    opacity: 0;
+    transform: translateY(-20px);
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.recurrence-field.show {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Styles pour les widgets Django */
+input[type="text"], input[type="number"], input[type="datetime-local"], 
+input[type="date"], select, textarea {
+    width: 100%;
+    padding: 1rem 1.25rem;
+    border: 2px solid rgba(162, 89, 70, 0.2);
+    border-radius: 16px;
+    font-size: 1rem;
+    font-weight: 500;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(10px);
+}
+
+input[type="text"]:focus, input[type="number"]:focus, 
+input[type="datetime-local"]:focus, input[type="date"]:focus, 
+select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--seyni-primary);
+    background: white;
+    box-shadow: 0 0 0 4px var(--seyni-primary-light), 0 8px 30px rgba(35, 69, 107, 0.15);
+    transform: translateY(-2px);
+}
+
+input[type="text"]:hover, input[type="number"]:hover, 
+input[type="datetime-local"]:hover, input[type="date"]:hover, 
+select:hover, textarea:hover {
+    border-color: var(--seyni-secondary);
+    background: white;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 120px;
+    line-height: 1.6;
+}
+
+input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--seyni-primary);
+    cursor: pointer;
+}
+
+.field-validation.error .form-input,
+.field-validation.error .form-select,
+.field-validation.error .form-textarea,
+.field-validation.error input,
+.field-validation.error select,
+.field-validation.error textarea {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.05);
+    animation: shake 0.5s ease-in-out;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+.field-error {
+    color: #ef4444;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.field-error::before {
+    content: '⚠️';
+}
+
+.employee-info {
+    background: linear-gradient(135deg, var(--seyni-primary-light) 0%, var(--seyni-secondary-light) 100%);
+    border: 1px solid rgba(162, 89, 70, 0.2);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--seyni-primary);
+    backdrop-filter: blur(10px);
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.workload-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.workload-light {
+    background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.workload-normal {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+    color: #92400e;
+    border: 1px solid #facc15;
+}
+
+.workload-heavy {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    color: #991b1b;
+    border: 1px solid #f87171;
+}
+
+.form-help {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin-top: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-style: italic;
+}
+
+.form-help::before {
+    content: '💡';
+}
+
+.alert {
+    padding: 1.5rem;
+    border-radius: 16px;
+    margin-bottom: 2rem;
+    border: 1px solid;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-weight: 500;
+}
+
+.alert-error {
+    background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+    border-color: #f87171;
+    color: #991b1b;
+}
+
+.alert-error::before {
+    content: '⚠️';
+    font-size: 1.2rem;
+}
+
+@media (max-width: 768px) {
+    .form-grid.two-cols,
+    .form-grid.three-cols {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .task-form-container {
+        margin: 1rem;
+        border-radius: 20px;
+    }
+    
+    .form-body {
+        padding: 2rem 1.5rem;
+    }
+    
+    .form-header {
+        padding: 2rem 1.5rem;
+    }
+    
+    .form-header h1 {
+        font-size: 2rem;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .btn {
+        justify-content: center;
+        min-width: auto;
+        width: 100%;
+    }
+}
+
+/* Animations d'entrée */
+@keyframes slideInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.task-form-container {
+    animation: slideInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-group {
+    animation: slideInUp 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    animation-fill-mode: both;
+}
+
+.form-group:nth-child(1) { animation-delay: 0.1s; }
+.form-group:nth-child(2) { animation-delay: 0.2s; }
+.form-group:nth-child(3) { animation-delay: 0.3s; }
+.form-group:nth-child(4) { animation-delay: 0.4s; }
+.form-group:nth-child(5) { animation-delay: 0.5s; }
+
+/* États de chargement */
+.btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+.loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Style pour les icônes Font Awesome */
+.fas, .far {
+    display: inline-block;
+    font-style: normal;
+    font-variant: normal;
+    text-rendering: auto;
+    line-height: 1;
+}
+
+/* Effet de focus avancé */
+.form-group:focus-within .form-label {
+    color: var(--seyni-secondary);
+    transform: translateX(5px);
+}
+
+.form-group:focus-within .form-icon {
+    background: var(--seyni-secondary);
+    color: white;
+    transform: scale(1.15);
+}
+
+/* Indicateur de champ requis */
+.form-label .required {
+    color: #ef4444;
+    font-weight: bold;
+    margin-left: 0.25rem;
+}
+
+/* Style pour les champs en lecture seule */
+input[readonly], select[readonly], textarea[readonly] {
+    background: rgba(156, 163, 175, 0.1);
+    border-color: rgba(156, 163, 175, 0.3);
+    cursor: not-allowed;
+}
+
+/* Amélioration de l'accessibilité */
+.form-input:focus,
+.form-select:focus,
+.form-textarea:focus,
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+}
+
+/* Message de succès */
+.alert-success {
+    background: linear-gradient(135d, #dcfce7 0%, #bbf7d0 100%);
+    border-color: #86efac;
+    color: #166534;
+}
+
+.alert-success::before {
+    content: '✅';
+    font-size: 1.2rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 py-8">
+    <div class="container mx-auto px-4">
+        <div class="task-form-container">
+            <!-- En-tête du formulaire -->
+            <div class="form-header">
+                <h1>
+                    <i class="fas fa-{% if edit_mode %}edit{% else %}plus{% endif %}"></i>
+                    {% if edit_mode %}
+                        Modifier la tâche
+                    {% else %}
+                        Nouvelle tâche
+                    {% endif %}
+                </h1>
+                <p>
+                    {% if edit_mode %}
+                        Modifier les détails de la tâche "{{ task.titre }}"
+                    {% else %}
+                        Créer et assigner une nouvelle tâche à un employé
+                    {% endif %}
+                </p>
+            </div>
+
+            <!-- Corps du formulaire -->
+            <div class="form-body">
+                <form method="post" id="taskForm" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Affichage des erreurs non-field -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-error">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <!-- Champs principaux -->
+                    <div class="form-grid">
+                        {% for field in form.visible_fields %}
+                            {% if field.name != 'recurrence_type' and field.name != 'recurrence_fin' %}
+                                <div class="form-group field-validation" data-field="{{ field.name }}">
+                                    <label class="form-label" for="{{ field.id_for_label }}">
+                                        <div class="form-icon">
+                                            {% if field.name == 'titre' %}
+                                                <i class="fas fa-heading"></i>
+                                            {% elif field.name == 'description' %}
+                                                <i class="fas fa-align-left"></i>
+                                            {% elif field.name == 'type_tache' %}
+                                                <i class="fas fa-tags"></i>
+                                            {% elif field.name == 'priorite' %}
+                                                <i class="fas fa-exclamation-triangle"></i>
+                                            {% elif field.name == 'assigne_a' %}
+                                                <i class="fas fa-user"></i>
+                                            {% elif field.name == 'bien' %}
+                                                <i class="fas fa-home"></i>
+                                            {% elif field.name == 'date_prevue' %}
+                                                <i class="fas fa-calendar-alt"></i>
+                                            {% elif field.name == 'duree_estimee' %}
+                                                <i class="fas fa-clock"></i>
+                                            {% elif field.name == 'is_recurrente' %}
+                                                <i class="fas fa-redo"></i>
+                                            {% else %}
+                                                <i class="fas fa-cog"></i>
+                                            {% endif %}
+                                        </div>
+                                        {{ field.label }}
+                                        {% if field.field.required %}
+                                            <span class="required">*</span>
+                                        {% endif %}
+                                    </label>
+                                    
+                                    <!-- Rendu du champ avec classes CSS -->
+                                    {% if field.name == 'is_recurrente' %}
+                                        <div class="form-checkbox">
+                                            {{ field }}
+                                            <label for="{{ field.id_for_label }}">
+                                                Répéter cette tâche automatiquement
+                                            </label>
+                                        </div>
+                                    {% else %}
+                                        {{ field }}
+                                    {% endif %}
+                                    
+                                    <!-- Aide contextuelle -->
+                                    {% if field.name == 'titre' %}
+                                        <div class="form-help">Décrivez brièvement la tâche à effectuer</div>
+                                    {% elif field.name == 'description' %}
+                                        <div class="form-help">Fournissez toutes les informations nécessaires pour la réalisation</div>
+                                    {% elif field.name == 'bien' %}
+                                        <div class="form-help">Laissez vide pour les tâches générales</div>
+                                    {% elif field.name == 'duree_estimee' %}
+                                        <div class="form-help">Durée approximative en minutes</div>
+                                    {% elif field.name == 'is_recurrente' %}
+                                        <div class="form-help">Cochez si cette tâche doit se répéter automatiquement</div>
+                                    {% elif field.help_text %}
+                                        <div class="form-help">{{ field.help_text }}</div>
+                                    {% endif %}
+                                    
+                                    <!-- Erreurs du champ -->
+                                    {% for error in field.errors %}
+                                        <div class="field-error">{{ error }}</div>
+                                    {% endfor %}
+                                    
+                                    <!-- Info employé pour le champ assignation -->
+                                    {% if field.name == 'assigne_a' %}
+                                        <div id="employeeInfo" class="employee-info hidden">
+                                            <div id="employeeWorkload"></div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Champs de récurrence (cachés par défaut) -->
+                    <div class="form-grid two-cols">
+                        {% for field in form.visible_fields %}
+                            {% if field.name == 'recurrence_type' or field.name == 'recurrence_fin' %}
+                                <div class="recurrence-field">
+                                    <div class="form-group field-validation" data-field="{{ field.name }}">
+                                        <label class="form-label" for="{{ field.id_for_label }}">
+                                            <div class="form-icon">
+                                                {% if field.name == 'recurrence_type' %}
+                                                    <i class="fas fa-repeat"></i>
+                                                {% elif field.name == 'recurrence_fin' %}
+                                                    <i class="fas fa-calendar-times"></i>
+                                                {% endif %}
+                                            </div>
+                                            {{ field.label }}
+                                            {% if field.field.required %}
+                                                <span class="required">*</span>
+                                            {% endif %}
+                                        </label>
+                                        
+                                        {{ field }}
+                                        
+                                        <!-- Aide contextuelle -->
+                                        {% if field.name == 'recurrence_type' %}
+                                            <div class="form-help">Fréquence de répétition de la tâche</div>
+                                        {% elif field.name == 'recurrence_fin' %}
+                                            <div class="form-help">Laissez vide pour une récurrence sans fin</div>
+                                        {% endif %}
+                                        
+                                        <!-- Erreurs du champ -->
+                                        {% for error in field.errors %}
+                                            <div class="field-error">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="form-actions">
+                        <a href="{% url 'employees:tasks' %}" class="btn btn-outline">
+                            <i class="fas fa-times"></i>
+                            Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">
+                            <i class="fas fa-{% if edit_mode %}save{% else %}plus{% endif %}"></i>
+                            {% if edit_mode %}
+                                Mettre à jour
+                            {% else %}
+                                Créer la tâche
+                            {% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('taskForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const isRecurrenteCheckbox = document.querySelector('input[name="is_recurrente"]');
+    const recurrenceFields = document.querySelectorAll('.recurrence-field');
+    const employeeSelect = document.querySelector('select[name="assigne_a"]');
+    const employeeInfo = document.getElementById('employeeInfo');
+    const dateInput = document.querySelector('input[name="date_prevue"]');
+
+    // Gestion de l'affichage des champs de récurrence avec animation
+    function toggleRecurrenceFields() {
+        recurrenceFields.forEach((fieldContainer, index) => {
+            if (isRecurrenteCheckbox && isRecurrenteCheckbox.checked) {
+                fieldContainer.style.display = 'block';
+                setTimeout(() => {
+                    fieldContainer.classList.add('show');
+                }, 50 + (index * 100));
+            } else {
+                fieldContainer.classList.remove('show');
+                setTimeout(() => {
+                    fieldContainer.style.display = 'none';
+                    // Réinitialiser les valeurs
+                    const select = fieldContainer.querySelector('select[name="recurrence_type"]');
+                    const input = fieldContainer.querySelector('input[name="recurrence_fin"]');
+                    if (select) select.value = '';
+                    if (input) input.value = '';
+                }, 300);
+            }
+        });
+    }
+
+    if (isRecurrenteCheckbox) {
+        isRecurrenteCheckbox.addEventListener('change', toggleRecurrenceFields);
+        toggleRecurrenceFields(); // Initialiser
+    }
+
+    // Vérifier la disponibilité de l'employé avec UI améliorée
+    function checkEmployeeAvailability() {
+        if (!employeeSelect || !dateInput || !employeeInfo) return;
+        
+        const employeeId = employeeSelect.value;
+        const selectedDate = dateInput.value;
+
+        if (!employeeId || !selectedDate) {
+            employeeInfo.classList.add('hidden');
+            return;
+        }
+
+        // Afficher un loader
+        employeeInfo.innerHTML = `
+            <div class="flex items-center gap-3">
+                <div class="loading w-4 h-4 bg-gradient-to-r from-blue-400 to-purple-400 rounded-full"></div>
+                <span>Vérification de la disponibilité...</span>
+            </div>
+        `;
+        employeeInfo.classList.remove('hidden');
+
+        let date;
+        if (selectedDate.includes('T')) {
+            date = new Date(selectedDate).toISOString().split('T')[0];
+        } else {
+            date = selectedDate;
+        }
+
+        // Appel API avec gestion d'erreur élégante
+        try {
+            const apiUrl = '{% url "dashboard:employee_availability" 0 %}'.replace('0', employeeId) + `?date=${date}`;
+            
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayEmployeeInfo(data);
+                    } else {
+                        showSimpleEmployeeInfo();
+                    }
+                })
+                .catch(error => {
+                    console.log('API de disponibilité non disponible, affichage simple');
+                    showSimpleEmployeeInfo();
+                });
+        } catch (error) {
+            console.log('Erreur lors de la vérification de disponibilité:', error);
+            showSimpleEmployeeInfo();
+        }
+    }
+
+    function displayEmployeeInfo(data) {
+        const workloadStatus = data.workload_status || 'light';
+        const tasksCount = data.active_tasks_count || 0;
+        const tasksOnDate = (data.tasks_on_date || []).length;
+
+        let workloadClass = 'workload-light';
+        let workloadText = '🟢 Disponible';
+        let workloadIcon = 'fas fa-check-circle';
+
+        if (workloadStatus === 'normal') {
+            workloadClass = 'workload-normal';
+            workloadText = '🟡 Charge normale';
+            workloadIcon = 'fas fa-clock';
+        } else if (workloadStatus === 'heavy') {
+            workloadClass = 'workload-heavy';
+            workloadText = '🔴 Charge élevée';
+            workloadIcon = 'fas fa-exclamation-triangle';
+        }
+
+        employeeInfo.innerHTML = `
+            <div class="flex items-center justify-between mb-3">
+                <span class="workload-indicator ${workloadClass}">
+                    <i class="${workloadIcon}"></i>
+                    ${workloadText}
+                </span>
+                <div class="text-sm font-semibold" style="color: var(--seyni-primary);">
+                    ${employeeSelect.options[employeeSelect.selectedIndex].text}
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div class="bg-white rounded-lg p-3 border" style="border-color: var(--seyni-primary);">
+                    <div class="font-semibold" style="color: var(--seyni-primary);">Total actif</div>
+                    <div class="text-lg font-bold">${tasksCount}</div>
+                    <div class="text-gray-500">tâche(s)</div>
+                </div>
+                <div class="bg-white rounded-lg p-3 border" style="border-color: var(--seyni-secondary);">
+                    <div class="font-semibold" style="color: var(--seyni-secondary);">Ce jour</div>
+                    <div class="text-lg font-bold">${tasksOnDate}</div>
+                    <div class="text-gray-500">tâche(s)</div>
+                </div>
+            </div>
+        `;
+    }
+
+    function showSimpleEmployeeInfo() {
+        const employeeName = employeeSelect.options[employeeSelect.selectedIndex].text;
+        employeeInfo.innerHTML = `
+            <div class="flex items-center justify-between">
+                <span class="workload-indicator workload-light">
+                    <i class="fas fa-user-check"></i>
+                    Employé sélectionné
+                </span>
+                <div class="font-semibold" style="color: var(--seyni-primary);">
+                    ${employeeName}
+                </div>
+            </div>
+            <div class="mt-2 text-sm text-gray-600">
+                <i class="fas fa-info-circle mr-1"></i>
+                Informations détaillées non disponibles
+            </div>
+        `;
+    }
+
+    // Event listeners pour la vérification d'employé
+    if (employeeSelect) {
+        employeeSelect.addEventListener('change', checkEmployeeAvailability);
+    }
+    if (dateInput) {
+        dateInput.addEventListener('change', checkEmployeeAvailability);
+    }
+
+    // Validation améliorée du formulaire
+    function validateForm() {
+        let isValid = true;
+        const requiredFields = form.querySelectorAll('[required]');
+
+        // Effacer les erreurs précédentes
+        document.querySelectorAll('.field-validation.error').forEach(field => {
+            field.classList.remove('error');
+        });
+        document.querySelectorAll('.field-error.auto-generated').forEach(error => {
+            error.remove();
+        });
+
+        requiredFields.forEach(field => {
+            const fieldGroup = field.closest('.field-validation');
+            
+            if (!field.value || field.value.trim() === '') {
+                if (fieldGroup) {
+                    fieldGroup.classList.add('error');
+                }
+                isValid = false;
+                
+                // Ajouter message d'erreur s'il n'existe pas
+                if (fieldGroup && !fieldGroup.querySelector('.field-error')) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'field-error auto-generated';
+                    errorDiv.textContent = 'Ce champ est obligatoire';
+                    field.parentNode.appendChild(errorDiv);
+                }
+            }
+        });
+
+        // Validation spéciale pour la récurrence
+        if (isRecurrenteCheckbox && isRecurrenteCheckbox.checked) {
+            const recurrenceType = document.querySelector('select[name="recurrence_type"]');
+            if (recurrenceType && !recurrenceType.value) {
+                const fieldGroup = recurrenceType.closest('.field-validation');
+                if (fieldGroup) {
+                    fieldGroup.classList.add('error');
+                    if (!fieldGroup.querySelector('.field-error')) {
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'field-error auto-generated';
+                        errorDiv.textContent = 'Sélectionnez la fréquence de récurrence';
+                        recurrenceType.parentNode.appendChild(errorDiv);
+                    }
+                    isValid = false;
+                }
+            }
+        }
+
+        // Validation de la date (ne peut pas être dans le passé)
+        if (dateInput && dateInput.value) {
+            const selectedDate = new Date(dateInput.value);
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            
+            if (selectedDate < now) {
+                const fieldGroup = dateInput.closest('.field-validation');
+                if (fieldGroup) {
+                    fieldGroup.classList.add('error');
+                    if (!fieldGroup.querySelector('.field-error')) {
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'field-error auto-generated';
+                        errorDiv.textContent = 'La date ne peut pas être dans le passé';
+                        dateInput.parentNode.appendChild(errorDiv);
+                    }
+                    isValid = false;
+                }
+            }
+        }
+
+        return isValid;
+    }
+
+    // Soumission du formulaire avec animations
+    if (form && submitBtn) {
+        form.addEventListener('submit', function(e) {
+            if (!validateForm()) {
+                e.preventDefault();
+                
+                // Animation de secousse pour les erreurs
+                document.querySelectorAll('.field-validation.error').forEach(field => {
+                    field.style.animation = 'none';
+                    field.offsetHeight; // Force reflow
+                    field.style.animation = 'shake 0.5s ease-in-out';
+                });
+                
+                // Scroll vers le premier champ en erreur
+                const firstError = document.querySelector('.field-validation.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'center',
+                        inline: 'nearest'
+                    });
+                }
+                
+                // Notification d'erreur
+                showNotification('Veuillez corriger les erreurs dans le formulaire', 'error');
+                return;
+            }
+
+            // Animation de loading
+            submitBtn.disabled = true;
+            const isEdit = submitBtn.textContent.includes('Mettre à jour');
+            const originalContent = submitBtn.innerHTML;
+            
+            submitBtn.innerHTML = `
+                <i class="fas fa-spinner fa-spin"></i>
+                ${isEdit ? 'Mise à jour' : 'Création'} en cours...
+            `;
+            
+            submitBtn.classList.add('loading');
+            
+            // Simuler un délai minimum pour l'UX
+            setTimeout(() => {
+                // Le formulaire sera soumis naturellement
+            }, 500);
+        });
+    }
+
+    // Validation en temps réel avec debounce
+    let validationTimeout;
+    function setupRealTimeValidation() {
+        document.querySelectorAll('input, select, textarea').forEach(field => {
+            ['blur', 'change', 'input'].forEach(eventType => {
+                field.addEventListener(eventType, function() {
+                    clearTimeout(validationTimeout);
+                    validationTimeout = setTimeout(() => {
+                        validateField(this);
+                    }, eventType === 'input' ? 500 : 0);
+                });
+            });
+        });
+    }
+
+    function validateField(field) {
+        const fieldGroup = field.closest('.field-validation');
+        if (!fieldGroup) return;
+
+        // Supprimer les erreurs auto-générées précédentes
+        const autoError = fieldGroup.querySelector('.field-error.auto-generated');
+        if (autoError) autoError.remove();
+
+        fieldGroup.classList.remove('error');
+
+        // Validation des champs requis
+        if (field.hasAttribute('required') && (!field.value || field.value.trim() === '')) {
+            fieldGroup.classList.add('error');
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'field-error auto-generated';
+            errorDiv.textContent = 'Ce champ est obligatoire';
+            field.parentNode.appendChild(errorDiv);
+            return;
+        }
+
+        // Validation spéciale pour la date
+        if (field.name === 'date_prevue' && field.value) {
+            const selectedDate = new Date(field.value);
+            const now = new Date();
+            now.setHours(0, 0, 0, 0);
+            
+            if (selectedDate < now) {
+                fieldGroup.classList.add('error');
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'field-error auto-generated';
+                errorDiv.textContent = 'La date ne peut pas être dans le passé';
+                field.parentNode.appendChild(errorDiv);
+                return;
+            }
+        }
+
+        // Validation de la durée estimée
+        if (field.name === 'duree_estimee' && field.value) {
+            const duration = parseInt(field.value);
+            if (duration < 5 || duration > 1440) {
+                fieldGroup.classList.add('error');
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'field-error auto-generated';
+                errorDiv.textContent = 'La durée doit être entre 5 minutes et 24 heures';
+                field.parentNode.appendChild(errorDiv);
+                return;
+            }
+        }
+
+        // Animation de succès
+        field.style.borderColor = 'var(--seyni-primary)';
+        setTimeout(() => {
+            field.style.borderColor = '';
+        }, 1000);
+    }
+
+    // Système de notifications
+    function showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.className = `fixed top-4 right-4 z-50 p-4 rounded-xl shadow-lg transform translate-x-full transition-all duration-300 max-w-md`;
+        
+        const styles = {
+            success: 'background: linear-gradient(135deg, #10b981, #059669); color: white;',
+            error: 'background: linear-gradient(135deg, #ef4444, #dc2626); color: white;',
+            info: 'background: linear-gradient(135deg, var(--seyni-primary), var(--seyni-secondary)); color: white;'
+        };
+        
+        notification.style.cssText = styles[type] || styles.info;
+        
+        const icons = {
+            success: 'fas fa-check-circle',
+            error: 'fas fa-exclamation-triangle',
+            info: 'fas fa-info-circle'
+        };
+        
+        notification.innerHTML = `
+            <div class="flex items-center gap-3">
+                <i class="${icons[type] || icons.info}"></i>
+                <span>${message}</span>
+            </div>
+        `;
+        
+        document.body.appendChild(notification);
+        
+        // Animation d'entrée
+        setTimeout(() => {
+            notification.style.transform = 'translateX(0)';
+        }, 100);
+        
+        // Animation de sortie
+        setTimeout(() => {
+            notification.style.transform = 'translateX(100%)';
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    document.body.removeChild(notification);
+                }
+            }, 300);
+        }, 4000);
+    }
+
+    // Initialisation
+    setupRealTimeValidation();
+
+    // Vérifier la disponibilité si les champs sont déjà remplis
+    if (employeeSelect && dateInput && employeeSelect.value && dateInput.value) {
+        setTimeout(checkEmployeeAvailability, 500);
+    }
+
+    // Définir une date par défaut intelligente
+    if (dateInput && !dateInput.value) {
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(9, 0, 0, 0);
+        
+        if (dateInput.type === 'datetime-local') {
+            dateInput.value = tomorrow.toISOString().slice(0, 16);
+        } else if (dateInput.type === 'date') {
+            dateInput.value = tomorrow.toISOString().slice(0, 10);
+        }
+    }
+
+    // Amélioration UX : Focus automatique sur le premier champ
+    const firstInput = form.querySelector('input, select, textarea');
+    if (firstInput && !firstInput.value) {
+        setTimeout(() => {
+            firstInput.focus();
+        }, 500);
+    }
+
+    // Raccourcis clavier
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + S pour sauvegarder
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+            e.preventDefault();
+            if (submitBtn && !submitBtn.disabled) {
+                submitBtn.click();
+            }
+        }
+        
+        // Échap pour annuler
+        if (e.key === 'Escape') {
+            const cancelBtn = document.querySelector('.btn-outline');
+            if (cancelBtn) {
+                cancelBtn.click();
+            }
+        }
+    });
+
+    // Message de bienvenue avec les raccourcis
+    console.log(`
+    🏠 Seyni Properties - Formulaire de Tâche
+    
+    ⌨️ Raccourcis clavier:
+    • Ctrl/Cmd + S : Enregistrer
+    • Échap : Annuler
+    
+    🎨 Interface avec identité visuelle Seyni Properties
+    `);
+
+    // Protection contre la perte de données
+    let formChanged = false;
+    form.addEventListener('input', () => formChanged = true);
+    form.addEventListener('change', () => formChanged = true);
+    
+    window.addEventListener('beforeunload', function(e) {
+        if (formChanged && !submitBtn.disabled) {
+            e.preventDefault();
+            e.returnValue = 'Vous avez des modifications non sauvegardées. Voulez-vous vraiment quitter ?';
+            return e.returnValue;
+        }
+    });
+    
+    // Marquer le formulaire comme soumis pour éviter l'alerte
+    form.addEventListener('submit', () => formChanged = false);
+});
+</script>
+{% endblock %}

@@ -1,1 +1,536 @@
- 
+<!-- templates/maintenance/interventions_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des Interventions{% endblock %}
+
+{% block extra_css %}
+<style>
+    .intervention-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #e5e7eb;
+    }
+    .intervention-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    .intervention-card.urgent {
+        border-left-color: #ef4444;
+    }
+    .intervention-card.haute {
+        border-left-color: #f59e0b;
+    }
+    .intervention-card.normale {
+        border-left-color: #3b82f6;
+    }
+    .intervention-card.basse {
+        border-left-color: #6b7280;
+    }
+    
+    .status-badge {
+        font-size: 0.75rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.375rem;
+        font-weight: 600;
+    }
+    .status-signale { background-color: #fef2f2; color: #dc2626; }
+    .status-assigne { background-color: #eff6ff; color: #2563eb; }
+    .status-en_cours { background-color: #fffbeb; color: #d97706; }
+    .status-complete { background-color: #f0fdf4; color: #16a34a; }
+    .status-annule { background-color: #f9fafb; color: #6b7280; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête avec statistiques -->
+    <div class="mb-8">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                    <i class="fas fa-tools text-blue-600 mr-3"></i>
+                    Gestion des Interventions
+                </h1>
+                <p class="text-gray-600">Supervisez et gérez toutes les interventions de maintenance</p>
+            </div>
+            
+            <div class="flex gap-3 mt-4 md:mt-0">
+                <button onclick="openCreateInterventionModal()" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                    <i class="fas fa-plus mr-2"></i>
+                    Nouvelle Intervention
+                </button>
+                <a href="{% url 'maintenance:intervention_calendar_api' %}" 
+                   class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                    <i class="fas fa-calendar mr-2"></i>
+                    Calendrier
+                </a>
+            </div>
+        </div>
+
+        <!-- Cartes statistiques -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-blue-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Total</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.total_interventions }}</p>
+                    </div>
+                    <i class="fas fa-clipboard-list text-blue-500 text-xl"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">En attente</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.pending_interventions }}</p>
+                    </div>
+                    <i class="fas fa-clock text-red-500 text-xl"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-orange-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">En cours</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.in_progress_interventions }}</p>
+                    </div>
+                    <i class="fas fa-play text-orange-500 text-xl"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-green-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Terminées</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.completed_interventions }}</p>
+                    </div>
+                    <i class="fas fa-check text-green-500 text-xl"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-red-600">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Urgentes</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.urgent_interventions }}</p>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow p-4 border-l-4 border-yellow-500">
+                <div class="flex items-center">
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-600">Satisfaction</p>
+                        <p class="text-2xl font-bold text-gray-900">{{ stats.avg_satisfaction|floatformat:1 }}/5</p>
+                    </div>
+                    <i class="fas fa-star text-yellow-500 text-xl"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="bg-white rounded-lg shadow mb-6 p-4">
+        <form method="get" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
+                <!-- Recherche -->
+                <div class="lg:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Recherche</label>
+                    <input type="text" 
+                           name="search" 
+                           value="{{ current_filters.search }}"
+                           placeholder="Titre, description, numéro..."
+                           class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <!-- Statut -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Statut</label>
+                    <select name="status" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous les statuts</option>
+                        {% for value, label in statuses %}
+                            <option value="{{ value }}" {% if current_filters.status == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Priorité -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Priorité</label>
+                    <select name="priority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Toutes priorités</option>
+                        {% for value, label in priorities %}
+                            <option value="{{ value }}" {% if current_filters.priority == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Type -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Type</label>
+                    <select name="type" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous types</option>
+                        {% for value, label in intervention_types %}
+                            <option value="{{ value }}" {% if current_filters.type == value %}selected{% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Technicien -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Technicien</label>
+                    <select name="technician" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous techniciens</option>
+                        {% for tech in technicians %}
+                            <option value="{{ tech.id }}" {% if current_filters.technician == tech.id|stringformat:"s" %}selected{% endif %}>
+                                {{ tech.get_full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div class="flex gap-2">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition duration-200">
+                    <i class="fas fa-search mr-2"></i>Filtrer
+                </button>
+                <a href="{% url 'maintenance:interventions_list' %}" 
+                   class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition duration-200">
+                    <i class="fas fa-times mr-2"></i>Réinitialiser
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Liste des interventions -->
+    <div class="space-y-4">
+        {% for intervention in interventions %}
+            <div class="intervention-card {{ intervention.priorite }} bg-white rounded-lg shadow hover:shadow-md p-6 cursor-pointer"
+                 onclick="window.location.href='{% url 'maintenance:intervention_detail' intervention.id %}'">
+                
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between">
+                    <!-- Informations principales -->
+                    <div class="flex-1">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">
+                                    {{ intervention.titre }}
+                                </h3>
+                                <p class="text-sm text-gray-600 mb-2">
+                                    <i class="fas fa-hashtag mr-1"></i>{{ intervention.numero_intervention }}
+                                </p>
+                            </div>
+                            
+                            <div class="flex items-center gap-2">
+                                <!-- Badge de priorité -->
+                                <span class="status-badge 
+                                    {% if intervention.priorite == 'urgente' %}bg-red-100 text-red-800
+                                    {% elif intervention.priorite == 'haute' %}bg-orange-100 text-orange-800
+                                    {% elif intervention.priorite == 'normale' %}bg-blue-100 text-blue-800
+                                    {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                    {{ intervention.get_priorite_display }}
+                                </span>
+                                
+                                <!-- Badge de statut -->
+                                <span class="status-badge status-{{ intervention.statut }}">
+                                    {{ intervention.get_statut_display }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                            <div>
+                                <p class="text-gray-600">
+                                    <i class="fas fa-home mr-2"></i>
+                                    <span class="font-medium">Bien:</span> {{ intervention.bien.name }}
+                                </p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-gray-600">
+                                    <i class="fas fa-tools mr-2"></i>
+                                    <span class="font-medium">Type:</span> {{ intervention.get_type_intervention_display }}
+                                </p>
+                            </div>
+                            
+                            <div>
+                                <p class="text-gray-600">
+                                    <i class="fas fa-user mr-2"></i>
+                                    <span class="font-medium">Technicien:</span> 
+                                    {% if intervention.technicien %}
+                                        {{ intervention.technicien.get_full_name }}
+                                    {% else %}
+                                        <span class="text-red-500">Non assigné</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        {% if intervention.description %}
+                            <p class="text-gray-700 mt-2 text-sm">
+                                {{ intervention.description|truncatewords:20 }}
+                            </p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Actions et dates -->
+                    <div class="mt-4 lg:mt-0 lg:ml-6 lg:text-right">
+                        <p class="text-sm text-gray-500 mb-2">
+                            <i class="fas fa-clock mr-1"></i>
+                            Signalé le {{ intervention.date_signalement|date:"d/m/Y H:i" }}
+                        </p>
+                        
+                        {% if intervention.cout_estime %}
+                            <p class="text-sm text-gray-600 mb-2">
+                                <i class="fas fa-euro-sign mr-1"></i>
+                                Coût estimé: {{ intervention.cout_estime|floatformat:0 }} FCFA
+                            </p>
+                        {% endif %}
+                        
+                        <!-- Actions rapides -->
+                        <div class="flex gap-2 justify-end" onclick="event.stopPropagation();">
+                            {% if intervention.statut == 'signale' %}
+                                <button onclick="openAssignModal({{ intervention.id }})" 
+                                        class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs transition duration-200">
+                                    <i class="fas fa-user-plus mr-1"></i>Assigner
+                                </button>
+                            {% elif intervention.statut == 'assigne' %}
+                                <button onclick="startIntervention({{ intervention.id }})" 
+                                        class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs transition duration-200">
+                                    <i class="fas fa-play mr-1"></i>Démarrer
+                                </button>
+                            {% elif intervention.statut == 'en_cours' %}
+                                <button onclick="completeIntervention({{ intervention.id }})" 
+                                        class="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded text-xs transition duration-200">
+                                    <i class="fas fa-check mr-1"></i>Terminer
+                                </button>
+                            {% endif %}
+                            
+                            <button onclick="window.location.href='{% url 'maintenance:intervention_detail' intervention.id %}'" 
+                                    class="bg-gray-600 hover:bg-gray-700 text-white px-3 py-1 rounded text-xs transition duration-200">
+                                <i class="fas fa-eye mr-1"></i>Voir
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="bg-white rounded-lg shadow p-8 text-center">
+                <i class="fas fa-clipboard-list text-gray-400 text-4xl mb-4"></i>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">Aucune intervention trouvée</h3>
+                <p class="text-gray-500 mb-4">
+                    {% if current_filters.search or current_filters.status or current_filters.priority %}
+                        Aucune intervention ne correspond à vos critères de recherche.
+                    {% else %}
+                        Aucune intervention n'a encore été créée.
+                    {% endif %}
+                </p>
+                <button onclick="openCreateInterventionModal()" 
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition duration-200">
+                    <i class="fas fa-plus mr-2"></i>Créer une intervention
+                </button>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if is_paginated %}
+        <div class="mt-8 flex justify-center">
+            <nav class="flex items-center space-x-2">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                {% endif %}
+                
+                <span class="px-4 py-2 text-gray-700">
+                    Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}
+                </span>
+                
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="px-3 py-2 bg-white border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modal d'assignation -->
+<div id="assignModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg max-w-md w-full p-6">
+            <h3 class="text-lg font-semibold mb-4">Assigner un technicien</h3>
+            <form id="assignForm">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Technicien</label>
+                    <select id="assignTechnicianSelect" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Sélectionner un technicien...</option>
+                        {% for tech in technicians %}
+                            <option value="{{ tech.id }}">{{ tech.get_full_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md flex-1">
+                        Assigner
+                    </button>
+                    <button type="button" onclick="closeAssignModal()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md">
+                        Annuler
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentInterventionId = null;
+
+// Modal d'assignation
+function openAssignModal(interventionId) {
+    currentInterventionId = interventionId;
+    document.getElementById('assignModal').classList.remove('hidden');
+}
+
+function closeAssignModal() {
+    document.getElementById('assignModal').classList.add('hidden');
+    currentInterventionId = null;
+}
+
+// Assignation d'intervention
+document.getElementById('assignForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const technicianId = document.getElementById('assignTechnicianSelect').value;
+    if (!technicianId) {
+        alert('Veuillez sélectionner un technicien');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('technicien_id', technicianId);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    fetch(`/maintenance/interventions/${currentInterventionId}/assign/`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            closeAssignModal();
+            location.reload();
+        } else {
+            showToast(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur lors de l\'assignation', 'error');
+        console.error('Error:', error);
+    });
+});
+
+// Démarrer une intervention
+function startIntervention(interventionId) {
+    if (!confirm('Êtes-vous sûr de vouloir démarrer cette intervention ?')) {
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    fetch(`/maintenance/interventions/${interventionId}/start/`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            location.reload();
+        } else {
+            showToast(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur lors du démarrage', 'error');
+        console.error('Error:', error);
+    });
+}
+
+// Terminer une intervention
+function completeIntervention(interventionId) {
+    const commentaire = prompt('Commentaire (optionnel):');
+    if (commentaire === null) return;
+    
+    const formData = new FormData();
+    formData.append('commentaire_technicien', commentaire);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+    
+    fetch(`/maintenance/interventions/${interventionId}/complete/`, {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            location.reload();
+        } else {
+            showToast(data.error, 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur lors de la finalisation', 'error');
+        console.error('Error:', error);
+    });
+}
+
+// Créer une intervention (sera implémenté avec le modal du dashboard)
+function openCreateInterventionModal() {
+    window.location.href = '{% url "maintenance:intervention_create" %}';
+}
+
+// Fonction toast (réutiliser celle du dashboard)
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 ${
+        type === 'success' ? 'bg-green-500 text-white' :
+        type === 'error' ? 'bg-red-500 text-white' :
+        type === 'warning' ? 'bg-yellow-500 text-white' :
+        'bg-blue-500 text-white'
+    }`;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    // Animation d'entrée
+    setTimeout(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Auto-suppression après 5 secondes
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
+</script>
+{% endblock %}

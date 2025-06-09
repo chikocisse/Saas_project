@@ -1,9 +1,16 @@
+# NE CHANGEZ PAS VOTRE MODÈLE ! 
+# Gardez votre version actuelle qui fonctionne.
+# Voici juste quelques ajouts optionnels si besoin :
+
 from django.db import models
 from apps.core.models import BaseModel
 from apps.core.utils import generate_reference
 
 
 class RentalContract(BaseModel):
+    """
+    Votre modèle existant - NE PAS MODIFIER
+    """
     contract_number = models.CharField(max_length=20, unique=True)
     
     property = models.ForeignKey(
@@ -34,3 +41,22 @@ class RentalContract(BaseModel):
 
     def __str__(self):
         return self.contract_number
+    
+    # Méthodes utiles pour les templates et PDF
+    def get_status_display(self):
+        """Affichage du statut"""
+        status_map = {
+            'draft': 'Brouillon',
+            'active': 'Actif', 
+            'expired': 'Expiré',
+            'terminated': 'Résilié'
+        }
+        return status_map.get(self.status, self.status.title())
+    
+    def get_duration_months(self):
+        """Durée en mois"""
+        if self.start_date and self.end_date:
+            years = self.end_date.year - self.start_date.year
+            months = self.end_date.month - self.start_date.month
+            return years * 12 + months
+        return 0

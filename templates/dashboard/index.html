@@ -181,7 +181,7 @@
             </div>
         </div>
 
-        <!-- Actions Rapides Widget -->
+<!-- Actions Rapides Widget -->
         <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
             <h3 class="text-xl font-semibold text-gray-800 mb-6">
                 <i class="fas fa-bolt text-yellow-500 mr-2"></i>
@@ -216,13 +216,13 @@
                     <span class="text-xs text-gray-500 mt-1">Signature</span>
                 </button>
                 
-                <!-- Saisir Paiement -->
-                <button onclick="openQuickPaymentModal()" class="flex flex-col items-center p-6 bg-orange-50 hover:bg-orange-100 rounded-xl transition-all duration-200 group">
-                    <div class="w-16 h-16 bg-orange-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-                        <i class="fas fa-money-bill-wave text-white text-2xl"></i>
+                <!-- Assigner Tâche -->
+                <button onclick="openQuickTaskModal()" class="flex flex-col items-center p-6 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all duration-200 group">
+                    <div class="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+                        <i class="fas fa-tasks text-white text-2xl"></i>
                     </div>
-                    <span class="font-medium text-gray-700">Saisir Paiement</span>
-                    <span class="text-xs text-gray-500 mt-1">Encaissement</span>
+                    <span class="font-medium text-gray-700">Assigner Tâche</span>
+                    <span class="text-xs text-gray-500 mt-1">Nouvelle mission</span>
                 </button>
             </div>
         </div>
@@ -571,6 +571,471 @@
     </div>
 </div>
 
+<!-- Modal Assigner Tâche -->
+<div id="quickTaskModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+    <div class="bg-white rounded-xl p-8 max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-6">
+            <h2 class="text-2xl font-bold text-gray-800">
+                <i class="fas fa-tasks text-blue-500 mr-2"></i>
+                Assigner une Nouvelle Tâche
+            </h2>
+            <button onclick="closeQuickTaskModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <form id="quickTaskForm" method="POST">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <h3 class="text-lg font-semibold text-gray-700 mb-4">Informations de la tâche</h3>
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Titre de la tâche *</label>
+                    <input type="text" name="titre" required 
+                           placeholder="Ex: Ménage appartement A12, Réparation fuite..."
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea name="description" rows="3" 
+                              placeholder="Détails supplémentaires sur la tâche à effectuer..."
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Type de tâche *</label>
+                    <select name="type_tache" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Sélectionner...</option>
+                        <option value="menage">Ménage</option>
+                        <option value="visite">Visite de contrôle</option>
+                        <option value="maintenance_preventive">Maintenance préventive</option>
+                        <option value="reparation">Réparation</option>
+                        <option value="etat_lieux">État des lieux</option>
+                        <option value="inspection">Inspection</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Priorité *</label>
+                    <select name="priorite" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="normale">Normale</option>
+                        <option value="haute">Haute</option>
+                        <option value="urgente">Urgente</option>
+                        <option value="basse">Basse</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Bien concerné</label>
+                    <select name="bien_id" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Aucun bien spécifique</option>
+                        <!-- Options chargées via AJAX -->
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Laissez vide si c'est une tâche générale</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Assigner à *</label>
+                    <select name="assigne_a_id" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        <option value="">Sélectionner un employé...</option>
+                        <!-- Options chargées via AJAX -->
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Date prévue *</label>
+                    <input type="datetime-local" name="date_prevue" required 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Durée estimée (heures)</label>
+                    <input type="number" name="duree_estimee" step="0.5" min="0.5" 
+                           placeholder="Ex: 2.5"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                </div>
+                
+                <!-- Tâche récurrente -->
+                <div class="md:col-span-2">
+                    <div class="flex items-center space-x-3 mb-4">
+                        <input type="checkbox" id="is_recurrente" name="is_recurrente" 
+                               onchange="toggleRecurrence()" 
+                               class="w-4 h-4 text-blue-600 rounded focus:ring-blue-500">
+                        <label for="is_recurrente" class="text-sm font-medium text-gray-700">
+                            Tâche récurrente
+                        </label>
+                    </div>
+                    
+                    <div id="recurrence_options" class="hidden grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Fréquence</label>
+                            <select name="recurrence_type" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <option value="quotidien">Quotidien</option>
+                                <option value="hebdomadaire">Hebdomadaire</option>
+                                <option value="mensuel">Mensuel</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Fin de récurrence</label>
+                            <input type="date" name="recurrence_fin" 
+                                   class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end space-x-4 mt-8">
+                <button type="button" onclick="closeQuickTaskModal()" 
+                        class="px-6 py-3 text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
+                    Annuler
+                </button>
+                <button type="submit" 
+                        class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-check mr-2"></i>Assigner la tâche
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- À ajouter AVANT </body> dans templates/dashboard/index.html -->
+
+<!-- Modal Création Intervention -->
+<div id="createInterventionModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+    <div class="flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-bold text-gray-900">
+                        <i class="fas fa-tools text-blue-600 mr-2"></i>
+                        Nouvelle Intervention
+                    </h3>
+                    <button onclick="closeCreateInterventionModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form id="createInterventionForm" class="space-y-4">
+                    <!-- Informations principales -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Titre de l'intervention <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" 
+                                   id="intervention-title"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                   placeholder="Ex: Réparation fuite d'eau cuisine"
+                                   required>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Type d'intervention <span class="text-red-500">*</span>
+                            </label>
+                            <select id="intervention-type-select" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    required>
+                                <option value="">Sélectionner un type...</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Priorité <span class="text-red-500">*</span>
+                            </label>
+                            <select id="intervention-priority-select" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    required>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Description détaillée
+                            </label>
+                            <textarea id="intervention-description"
+                                      rows="3"
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                      placeholder="Décrivez en détail le problème..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Localisation et assignation -->
+                    <div class="border-t pt-4">
+                        <h4 class="font-medium text-gray-900 mb-3">Localisation et assignation</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Bien concerné <span class="text-red-500">*</span>
+                                </label>
+                                <select id="intervention-property-select" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        required>
+                                    <option value="">Sélectionner un bien...</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Locataire (optionnel)
+                                </label>
+                                <select id="intervention-tenant-select" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Aucun locataire spécifique</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Technicien assigné
+                                </label>
+                                <select id="intervention-technician-select" 
+                                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">Assigner plus tard</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Coût estimé (FCFA)
+                                </label>
+                                <input type="number" 
+                                       id="intervention-cost"
+                                       min="0"
+                                       step="100"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                       placeholder="Ex: 25000">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Actions -->
+                    <div class="border-t pt-4 flex gap-3 justify-end">
+                        <button type="button" 
+                                onclick="closeCreateInterventionModal()"
+                                class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-md transition duration-200">
+                            <i class="fas fa-times mr-2"></i>Annuler
+                        </button>
+                        <button type="submit" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md transition duration-200">
+                            <i class="fas fa-plus mr-2"></i>Créer l'intervention
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Variables globales pour l'intervention
+let interventionData = {
+    properties: [],
+    tenants: [],
+    technicians: [],
+    intervention_types: [],
+    priorities: []
+};
+
+// Charger les données pour le modal intervention
+function loadInterventionData() {
+    fetch('{% url "dashboard:nouvelle_intervention" %}')
+    .then(response => response.json())
+    .then(data => {
+        interventionData = data;
+        populateInterventionSelects();
+    })
+    .catch(error => {
+        console.error('Erreur lors du chargement des données intervention:', error);
+        showToast('Erreur lors du chargement des données', 'error');
+    });
+}
+
+// Peupler les sélecteurs du modal
+function populateInterventionSelects() {
+    // Propriétés
+    const propertySelect = document.getElementById('intervention-property-select');
+    if (propertySelect) {
+        propertySelect.innerHTML = '<option value="">Sélectionner un bien...</option>';
+        interventionData.properties.forEach(property => {
+            const option = document.createElement('option');
+            option.value = property.id;
+            option.textContent = property.name;
+            propertySelect.appendChild(option);
+        });
+    }
+    
+    // Locataires
+    const tenantSelect = document.getElementById('intervention-tenant-select');
+    if (tenantSelect) {
+        tenantSelect.innerHTML = '<option value="">Aucun locataire spécifique</option>';
+        interventionData.tenants.forEach(tenant => {
+            const option = document.createElement('option');
+            option.value = tenant.id;
+            option.textContent = tenant.name;
+            tenantSelect.appendChild(option);
+        });
+    }
+    
+    // Techniciens
+    const technicianSelect = document.getElementById('intervention-technician-select');
+    if (technicianSelect) {
+        technicianSelect.innerHTML = '<option value="">Assigner plus tard</option>';
+        interventionData.technicians.forEach(technician => {
+            const option = document.createElement('option');
+            option.value = technician.id;
+            option.textContent = technician.name;
+            technicianSelect.appendChild(option);
+        });
+    }
+    
+    // Types d'intervention
+    const typeSelect = document.getElementById('intervention-type-select');
+    if (typeSelect) {
+        typeSelect.innerHTML = '<option value="">Sélectionner un type...</option>';
+        interventionData.intervention_types.forEach(([value, label]) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            typeSelect.appendChild(option);
+        });
+    }
+    
+    // Priorités
+    const prioritySelect = document.getElementById('intervention-priority-select');
+    if (prioritySelect) {
+        prioritySelect.innerHTML = '';
+        interventionData.priorities.forEach(([value, label]) => {
+            const option = document.createElement('option');
+            option.value = value;
+            option.textContent = label;
+            if (value === 'normale') option.selected = true;
+            prioritySelect.appendChild(option);
+        });
+    }
+}
+
+// Ouvrir le modal de création d'intervention
+function openCreateInterventionModal() {
+    const modal = document.getElementById('createInterventionModal');
+    if (!modal) {
+        console.error('Modal intervention non trouvé');
+        return;
+    }
+    
+    // Charger les données si pas encore fait
+    if (interventionData.properties.length === 0) {
+        loadInterventionData();
+    }
+    
+    // Reset du formulaire
+    document.getElementById('createInterventionForm').reset();
+    
+    // Afficher le modal
+    modal.classList.remove('hidden');
+}
+
+// Fermer le modal intervention
+function closeCreateInterventionModal() {
+    const modal = document.getElementById('createInterventionModal');
+    if (modal) {
+        modal.classList.add('hidden');
+    }
+}
+
+// Soumettre le formulaire d'intervention
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('createInterventionForm');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Validation basique
+            const titre = document.getElementById('intervention-title').value.trim();
+            const type = document.getElementById('intervention-type-select').value;
+            const property = document.getElementById('intervention-property-select').value;
+            
+            if (!titre || !type || !property) {
+                showToast('Veuillez remplir tous les champs obligatoires', 'error');
+                return;
+            }
+            
+            // Préparer les données
+            const formData = new FormData();
+            formData.append('titre', titre);
+            formData.append('description', document.getElementById('intervention-description').value);
+            formData.append('type_intervention', type);
+            formData.append('priorite', document.getElementById('intervention-priority-select').value);
+            formData.append('bien_id', property);
+            formData.append('locataire_id', document.getElementById('intervention-tenant-select').value);
+            formData.append('technicien_id', document.getElementById('intervention-technician-select').value);
+            formData.append('cout_estime', document.getElementById('intervention-cost').value);
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+            
+            // Envoyer la requête
+            fetch('{% url "dashboard:nouvelle_intervention" %}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    closeCreateInterventionModal();
+                    
+                    // Actions de suivi
+                    if (data.redirect_url) {
+                        setTimeout(() => {
+                            window.location.href = data.redirect_url;
+                        }, 1500);
+                    }
+                } else {
+                    showToast(data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('Erreur lors de la création de l\'intervention', 'error');
+                console.error('Error:', error);
+            });
+        });
+    }
+    
+    // Charger les données d'intervention au chargement
+    loadInterventionData();
+});
+
+// Suggestion automatique de type selon le titre
+document.addEventListener('DOMContentLoaded', function() {
+    const titleInput = document.getElementById('intervention-title');
+    const typeSelect = document.getElementById('intervention-type-select');
+    
+    if (titleInput && typeSelect) {
+        titleInput.addEventListener('input', function() {
+            const value = this.value.toLowerCase();
+            
+            if (value.includes('fuite') || value.includes('eau') || value.includes('robinet')) {
+                typeSelect.value = 'plomberie';
+            } else if (value.includes('électric') || value.includes('prise') || value.includes('ampoule')) {
+                typeSelect.value = 'electricite';
+            } else if (value.includes('ménage') || value.includes('nettoyage')) {
+                typeSelect.value = 'menage';
+            } else if (value.includes('peinture') || value.includes('mur')) {
+                typeSelect.value = 'peinture';
+            } else if (value.includes('serrure') || value.includes('clé') || value.includes('porte')) {
+                typeSelect.value = 'serrurerie';
+            } else if (value.includes('climatisation') || value.includes('clim') || value.includes('air')) {
+                typeSelect.value = 'climatisation';
+            } else if (value.includes('jardin') || value.includes('plante') || value.includes('gazon')) {
+                typeSelect.value = 'jardinage';
+            }
+        });
+    }
+});
+</script>
 
 <!-- Modal Saisir Paiement -->
 <div id="quickPaymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
@@ -853,6 +1318,22 @@ document.addEventListener('DOMContentLoaded', function() {
             closeQuickLandlordModal(); // NOUVEAU
         }
     });
+
+        // Formulaire Nouvelle Tâche
+    document.getElementById('quickTaskForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickTask();
+    });
+    
+    // Fermer modals avec Escape (mise à jour)
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeQuickPropertyModal();
+            closeQuickTenantModal();
+            closeQuickTaskModal(); // ← Ajouter cette ligne
+            closeQuickLandlordModal();
+        }
+    });
 });
 
 // Soumission formulaire Nouveau Bien
@@ -1068,5 +1549,127 @@ function submitQuickLandlord() {
         submitButton.innerHTML = '<i class="fas fa-user-check mr-2"></i>Créer le bailleur';
     });
 }
+
+// Fonctions pour le modal des tâches
+function openQuickTaskModal() {
+    document.getElementById('quickTaskModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    loadPropertiesForTask();
+    loadEmployeesForTask();
+    
+    // Définir la date par défaut (demain)
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(9, 0); // 9h00 par défaut
+    const tomorrowString = tomorrow.toISOString().slice(0, 16);
+    document.querySelector('[name="date_prevue"]').value = tomorrowString;
+}
+
+function closeQuickTaskModal() {
+    document.getElementById('quickTaskModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    document.getElementById('quickTaskForm').reset();
+    document.getElementById('recurrence_options').classList.add('hidden');
+}
+
+function toggleRecurrence() {
+    const checkbox = document.getElementById('is_recurrente');
+    const options = document.getElementById('recurrence_options');
+    
+    if (checkbox.checked) {
+        options.classList.remove('hidden');
+    } else {
+        options.classList.add('hidden');
+    }
+}
+
+// Charger les biens disponibles
+function loadPropertiesForTask() {
+    fetch('/dashboard/api/properties/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.querySelector('#quickTaskModal [name="bien_id"]');
+            
+            data.properties.forEach(property => {
+                const option = document.createElement('option');
+                option.value = property.id;
+                option.textContent = `${property.nom} - ${property.quartier}`;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement des biens:', error);
+        });
+}
+
+// Charger les employés disponibles
+function loadEmployeesForTask() {
+    fetch('/dashboard/api/employees/')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.querySelector('#quickTaskModal [name="assigne_a_id"]');
+            
+            data.employees.forEach(employee => {
+                const option = document.createElement('option');
+                option.value = employee.id;
+                option.textContent = `${employee.name} - ${employee.specialite}`;
+                select.appendChild(option);
+            });
+        })
+        .catch(error => {
+            console.error('Erreur lors du chargement des employés:', error);
+        });
+}
+
+// Soumission du formulaire de tâche
+function submitQuickTask() {
+    const form = document.getElementById('quickTaskForm');
+    const formData = new FormData(form);
+    const submitButton = form.querySelector('button[type="submit"]');
+    
+    // Désactiver le bouton pendant la soumission
+    submitButton.disabled = true;
+    submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Assignation...';
+    
+    // Ajouter le CSRF token
+    formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+    
+    fetch('/dashboard/quick-add-task/', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            closeQuickTaskModal();
+            refreshStats();
+            
+            // Actions de suivi optionnelles
+            if (data.follow_up_actions) {
+                showFollowUpActions(data.follow_up_actions);
+            }
+        } else {
+            showToast(data.error || 'Erreur lors de l\'assignation', 'error');
+        }
+    })
+    .catch(error => {
+        showToast('Erreur de communication', 'error');
+        console.error('Erreur:', error);
+    })
+    .finally(() => {
+        // Réactiver le bouton
+        submitButton.disabled = false;
+        submitButton.innerHTML = '<i class="fas fa-check mr-2"></i>Assigner la tâche';
+    });
+}
+
+// Gestionnaire d'événement pour le formulaire
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('quickTaskForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        submitQuickTask();
+    });
+});
 </script>
 {% endblock %}

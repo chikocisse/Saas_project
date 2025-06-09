@@ -1,0 +1,725 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}
+{% if edit_mode %}Modifier l'intervention{% else %}Nouvelle intervention{% endif %} - Seyni Properties
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.intervention-form-container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+}
+
+.form-header {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+}
+
+.form-header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.form-header p {
+    margin: 0.5rem 0 0 0;
+    opacity: 0.9;
+}
+
+.form-body {
+    padding: 2rem;
+}
+
+.form-grid {
+    display: grid;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.form-grid.two-cols {
+    grid-template-columns: 1fr 1fr;
+}
+
+.form-grid.three-cols {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.form-group {
+    position: relative;
+}
+
+.form-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    color: #23456b;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.form-icon {
+    color: #a25946;
+    width: 16px;
+    text-align: center;
+}
+
+/* Styles pour les widgets Django par défaut */
+input[type="text"], input[type="number"], input[type="datetime-local"], 
+input[type="date"], select, textarea {
+    width: 100%;
+    padding: 0.75rem;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+input[type="text"]:focus, input[type="number"]:focus, 
+input[type="datetime-local"]:focus, input[type="date"]:focus, 
+select:focus, textarea:focus {
+    outline: none;
+    border-color: #a25946;
+    box-shadow: 0 0 0 3px rgba(162, 89, 70, 0.1);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 120px;
+}
+
+input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #a25946;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    padding-top: 2rem;
+    border-top: 1px solid #e5e7eb;
+    margin-top: 2rem;
+}
+
+.btn {
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 500;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #a25946 0%, #23456b 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #8b4938 0%, #1a3757 100%);
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    background: transparent;
+    color: #23456b;
+    border: 2px solid #23456b;
+}
+
+.btn-outline:hover {
+    background: #23456b;
+    color: white;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.field-validation.error input,
+.field-validation.error select,
+.field-validation.error textarea {
+    border-color: #ef4444;
+}
+
+.field-error {
+    color: #ef4444;
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+
+.priority-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+}
+
+.priority-basse {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.priority-normale {
+    background: #e6f2ff;
+    color: #23456b;
+}
+
+.priority-haute {
+    background: #fff7ed;
+    color: #a25946;
+}
+
+.priority-urgente {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.form-help {
+    font-size: 0.8rem;
+    color: #6b7280;
+    margin-top: 0.25rem;
+}
+
+.property-info {
+    background: #f8fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: #23456b;
+}
+
+.technician-workload {
+    background: #e6f2ff;
+    border: 1px solid #bde0ff;
+    border-radius: 6px;
+    padding: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: #23456b;
+}
+
+.intervention-type-hint {
+    background: #fdf6f0;
+    border: 1px solid #f2d4c2;
+    border-radius: 6px;
+    padding: 0.5rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
+    color: #a25946;
+}
+
+@media (max-width: 768px) {
+    .form-grid.two-cols,
+    .form-grid.three-cols {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .intervention-form-container {
+        margin: 1rem;
+    }
+    
+    .form-body {
+        padding: 1.5rem;
+    }
+}
+
+/* Animations */
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.intervention-form-container {
+    animation: slideIn 0.3s ease-out;
+}
+
+.form-group:hover .form-label .form-icon {
+    transform: scale(1.1);
+}
+
+/* États de chargement */
+.btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+.loading {
+    position: relative;
+    overflow: hidden;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0% { left: -100%; }
+    100% { left: 100%; }
+}
+
+/* Badges de statut avec couleurs Seyni Properties */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-signale {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status-assigne {
+    background: #e6f2ff;
+    color: #23456b;
+}
+
+.status-en_cours {
+    background: #fdf6f0;
+    color: #a25946;
+}
+
+.status-complete {
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+/* Focus states avec couleurs Seyni Properties */
+.btn-primary:focus {
+    box-shadow: 0 0 0 3px rgba(162, 89, 70, 0.3);
+}
+
+.btn-outline:focus {
+    box-shadow: 0 0 0 3px rgba(35, 69, 107, 0.3);
+}
+
+/* Indicateurs de chargement personnalisés */
+.btn-primary:disabled {
+    background: linear-gradient(135deg, rgba(162, 89, 70, 0.6) 0%, rgba(35, 69, 107, 0.6) 100%);
+}
+
+/* Amélioration des couleurs pour l'accessibilité */
+select option {
+    color: #23456b;
+}
+
+select option:checked {
+    background: #e6f2ff;
+    color: #23456b;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto py-8">
+    <div class="intervention-form-container">
+        <!-- En-tête du formulaire -->
+        <div class="form-header">
+            <h1>
+                <i class="fas fa-{% if edit_mode %}edit{% else %}tools{% endif %}"></i>
+                {% if edit_mode %}
+                    Modifier l'intervention
+                {% else %}
+                    Nouvelle intervention
+                {% endif %}
+            </h1>
+            <p>
+                {% if edit_mode %}
+                    Modifier les détails de l'intervention "{{ intervention.titre }}"
+                {% else %}
+                    Signaler et planifier une nouvelle intervention de maintenance
+                {% endif %}
+            </p>
+        </div>
+
+        <!-- Corps du formulaire -->
+        <div class="form-body">
+            <form method="post" id="interventionForm" novalidate>
+                {% csrf_token %}
+
+                <!-- Affichage des erreurs non-field -->
+                {% if form.non_field_errors %}
+                    <div class="mb-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- Utilisation des champs Django Form -->
+                {% for field in form.visible_fields %}
+                    <div class="form-grid">
+                        <div class="form-group field-validation" data-field="{{ field.name }}">
+                            <label class="form-label" for="{{ field.id_for_label }}">
+                                <div class="form-icon">
+                                    {% if field.name == 'titre' %}
+                                        <i class="fas fa-heading"></i>
+                                    {% elif field.name == 'description' %}
+                                        <i class="fas fa-align-left"></i>
+                                    {% elif field.name == 'type_intervention' %}
+                                        <i class="fas fa-tools"></i>
+                                    {% elif field.name == 'priorite' %}
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                    {% elif field.name == 'bien' %}
+                                        <i class="fas fa-home"></i>
+                                    {% elif field.name == 'locataire' %}
+                                        <i class="fas fa-user"></i>
+                                    {% elif field.name == 'technicien' %}
+                                        <i class="fas fa-user-cog"></i>
+                                    {% elif field.name == 'cout_estime' %}
+                                        <i class="fas fa-euro-sign"></i>
+                                    {% elif field.name == 'date_prevue' %}
+                                        <i class="fas fa-calendar-alt"></i>
+                                    {% else %}
+                                        <i class="fas fa-cog"></i>
+                                    {% endif %}
+                                </div>
+                                {{ field.label }}{% if field.field.required %} *{% endif %}
+                            </label>
+                            
+                            <!-- Rendu du champ -->
+                            {{ field }}
+                            
+                            <!-- Aide contextuelle -->
+                            {% if field.name == 'titre' %}
+                                <div class="form-help">Décrivez brièvement le problème ou l'intervention</div>
+                            {% elif field.name == 'description' %}
+                                <div class="form-help">Détaillez le problème, les symptômes observés, l'urgence</div>
+                            {% elif field.name == 'bien' %}
+                                <div class="form-help">Sélectionnez le bien concerné par l'intervention</div>
+                            {% elif field.name == 'locataire' %}
+                                <div class="form-help">Locataire ayant signalé le problème (optionnel)</div>
+                            {% elif field.name == 'technicien' %}
+                                <div class="form-help">Technicien à assigner (peut être fait plus tard)</div>
+                            {% elif field.name == 'cout_estime' %}
+                                <div class="form-help">Estimation approximative du coût en FCFA</div>
+                            {% elif field.name == 'priorite' %}
+                                <div class="form-help">Niveau d'urgence de l'intervention</div>
+                            {% elif field.help_text %}
+                                <div class="form-help">{{ field.help_text }}</div>
+                            {% endif %}
+                            
+                            <!-- Erreurs du champ -->
+                            {% for error in field.errors %}
+                                <div class="field-error">{{ error }}</div>
+                            {% endfor %}
+                            
+                            <!-- Informations contextuelles -->
+                            {% if field.name == 'bien' %}
+                                <div id="propertyInfo" class="property-info hidden">
+                                    <div id="propertyDetails"></div>
+                                </div>
+                            {% elif field.name == 'technicien' %}
+                                <div id="technicianInfo" class="technician-workload hidden">
+                                    <div id="technicianWorkload"></div>
+                                </div>
+                            {% elif field.name == 'type_intervention' %}
+                                <div id="interventionTypeHint" class="intervention-type-hint hidden">
+                                    <div id="typeDescription"></div>
+                                </div>
+                            {% elif field.name == 'priorite' %}
+                                <div id="priorityIndicator" class="priority-indicator hidden">
+                                    <div id="priorityDescription"></div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+
+                <!-- Actions -->
+                <div class="form-actions">
+                    <a href="{% url 'employees:tasks' %}" class="btn btn-outline">
+                        <i class="fas fa-times"></i>
+                        Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <i class="fas fa-{% if edit_mode %}save{% else %}plus{% endif %}"></i>
+                        {% if edit_mode %}
+                            Mettre à jour
+                        {% else %}
+                            Créer l'intervention
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('interventionForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const bienSelect = document.querySelector('select[name="bien"]');
+    const technicienSelect = document.querySelector('select[name="technicien"]');
+    const prioriteSelect = document.querySelector('select[name="priorite"]');
+    const typeSelect = document.querySelector('select[name="type_intervention"]');
+    
+    const propertyInfo = document.getElementById('propertyInfo');
+    const technicianInfo = document.getElementById('technicianInfo');
+    const priorityIndicator = document.getElementById('priorityIndicator');
+    const interventionTypeHint = document.getElementById('interventionTypeHint');
+
+    // Informations sur les biens
+    function showPropertyInfo() {
+        if (!bienSelect || !propertyInfo) return;
+        
+        const selectedOption = bienSelect.options[bienSelect.selectedIndex];
+        if (!bienSelect.value || !selectedOption) {
+            propertyInfo.classList.add('hidden');
+            return;
+        }
+
+        const propertyName = selectedOption.text;
+        document.getElementById('propertyDetails').innerHTML = `
+            <div>
+                <i class="fas fa-home"></i>
+                <strong>Bien sélectionné:</strong> ${propertyName}
+            </div>
+            <div style="margin-top: 0.25rem;">
+                <i class="fas fa-map-marker-alt"></i>
+                Vérifiez l'accès et les clés nécessaires
+            </div>
+        `;
+        propertyInfo.classList.remove('hidden');
+    }
+
+    // Informations sur les techniciens
+    function showTechnicianInfo() {
+        if (!technicienSelect || !technicianInfo) return;
+        
+        const selectedOption = technicienSelect.options[technicienSelect.selectedIndex];
+        if (!technicienSelect.value || !selectedOption) {
+            technicianInfo.classList.add('hidden');
+            return;
+        }
+
+        const technicianName = selectedOption.text;
+        document.getElementById('technicianWorkload').innerHTML = `
+            <div>
+                <i class="fas fa-user-cog"></i>
+                <strong>Technicien:</strong> ${technicianName}
+            </div>
+            <div style="margin-top: 0.25rem;">
+                <i class="fas fa-clock"></i>
+                Vérification de disponibilité...
+            </div>
+        `;
+        technicianInfo.classList.remove('hidden');
+    }
+
+    // Indicateur de priorité
+    function showPriorityIndicator() {
+        if (!prioriteSelect || !priorityIndicator) return;
+        
+        const priority = prioriteSelect.value;
+        if (!priority) {
+            priorityIndicator.classList.add('hidden');
+            return;
+        }
+
+        const priorityDescriptions = {
+            'basse': {
+                text: 'Priorité basse - Peut attendre quelques jours',
+                class: 'priority-basse',
+                icon: 'fas fa-clock'
+            },
+            'normale': {
+                text: 'Priorité normale - À traiter dans les 48h',
+                class: 'priority-normale',
+                icon: 'fas fa-calendar'
+            },
+            'haute': {
+                text: 'Priorité haute - À traiter dans la journée',
+                class: 'priority-haute',
+                icon: 'fas fa-exclamation'
+            },
+            'urgente': {
+                text: 'Priorité urgente - Intervention immédiate',
+                class: 'priority-urgente',
+                icon: 'fas fa-exclamation-triangle'
+            }
+        };
+
+        const info = priorityDescriptions[priority];
+        if (info) {
+            priorityIndicator.className = `priority-indicator ${info.class}`;
+            document.getElementById('priorityDescription').innerHTML = `
+                <i class="${info.icon}"></i>
+                ${info.text}
+            `;
+            priorityIndicator.classList.remove('hidden');
+        }
+    }
+
+    // Aide sur le type d'intervention
+    function showTypeHint() {
+        if (!typeSelect || !interventionTypeHint) return;
+        
+        const type = typeSelect.value;
+        if (!type) {
+            interventionTypeHint.classList.add('hidden');
+            return;
+        }
+
+        const typeHints = {
+            'plomberie': 'Intervention plomberie - Prévoir outils et joints',
+            'electricite': 'Intervention électrique - Attention sécurité électrique',
+            'menage': 'Ménage - Prévoir produits et équipement',
+            'reparation': 'Réparation générale - Évaluer matériel nécessaire',
+            'peinture': 'Travaux de peinture - Prévoir protection mobilier',
+            'jardinage': 'Entretien espaces verts - Outils de jardinage',
+            'serrurerie': 'Intervention serrurerie - Vérifier type de serrure',
+            'climatisation': 'Maintenance climatisation - Expertise technique requise'
+        };
+
+        const hint = typeHints[type];
+        if (hint) {
+            document.getElementById('typeDescription').innerHTML = `
+                <i class="fas fa-lightbulb"></i>
+                ${hint}
+            `;
+            interventionTypeHint.classList.remove('hidden');
+        }
+    }
+
+    // Event listeners
+    if (bienSelect) {
+        bienSelect.addEventListener('change', showPropertyInfo);
+    }
+    if (technicienSelect) {
+        technicienSelect.addEventListener('change', showTechnicianInfo);
+    }
+    if (prioriteSelect) {
+        prioriteSelect.addEventListener('change', showPriorityIndicator);
+    }
+    if (typeSelect) {
+        typeSelect.addEventListener('change', showTypeHint);
+    }
+
+    // Validation du formulaire
+    function validateForm() {
+        let isValid = true;
+        const requiredFields = form.querySelectorAll('[required]');
+
+        requiredFields.forEach(field => {
+            const fieldGroup = field.closest('.field-validation');
+            
+            if (!field.value || field.value.trim() === '') {
+                if (fieldGroup) {
+                    fieldGroup.classList.add('error');
+                }
+                isValid = false;
+                
+                // Ajouter message d'erreur s'il n'existe pas
+                if (fieldGroup && !fieldGroup.querySelector('.field-error')) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'field-error';
+                    errorDiv.textContent = 'Ce champ est obligatoire';
+                    field.parentNode.appendChild(errorDiv);
+                }
+            } else {
+                if (fieldGroup) {
+                    fieldGroup.classList.remove('error');
+                    const errorDiv = fieldGroup.querySelector('.field-error');
+                    if (errorDiv && errorDiv.textContent === 'Ce champ est obligatoire') {
+                        errorDiv.remove();
+                    }
+                }
+            }
+        });
+
+        return isValid;
+    }
+
+    // Soumission du formulaire
+    if (form && submitBtn) {
+        form.addEventListener('submit', function(e) {
+            if (!validateForm()) {
+                e.preventDefault();
+                // Scroll vers le premier champ en erreur
+                const firstError = document.querySelector('.field-validation.error');
+                if (firstError) {
+                    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return;
+            }
+
+            // Désactiver le bouton et afficher le loading
+            submitBtn.disabled = true;
+            const isEdit = submitBtn.textContent.includes('Mettre à jour');
+            submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${isEdit ? 'Mise à jour' : 'Création'} en cours...`;
+        });
+    }
+
+    // Validation en temps réel
+    document.querySelectorAll('input, select, textarea').forEach(field => {
+        field.addEventListener('blur', function() {
+            const fieldGroup = this.closest('.field-validation');
+            if (this.hasAttribute('required') && (!this.value || this.value.trim() === '')) {
+                if (fieldGroup) {
+                    fieldGroup.classList.add('error');
+                }
+            } else {
+                if (fieldGroup) {
+                    fieldGroup.classList.remove('error');
+                    const errorDiv = fieldGroup.querySelector('.field-error');
+                    if (errorDiv && errorDiv.textContent === 'Ce champ est obligatoire') {
+                        errorDiv.remove();
+                    }
+                }
+            }
+        });
+    });
+
+    // Initialiser les informations si des champs sont pré-remplis
+    showPropertyInfo();
+    showTechnicianInfo();
+    showPriorityIndicator();
+    showTypeHint();
+});
+</script>
+{% endblock %}

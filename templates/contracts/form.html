@@ -1,1 +1,230 @@
- 
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title|default:"Contrat" }} - Seyni Properties{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <!-- En-tête -->
+    <div class="mb-6">
+        <nav class="flex items-center text-sm text-gray-500 mb-2">
+            <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Tableau de bord</a>
+            <i class="fas fa-chevron-right text-xs mx-2"></i>
+            <a href="{% url 'contracts:list' %}" class="hover:text-blue-600">Contrats</a>
+            <i class="fas fa-chevron-right text-xs mx-2"></i>
+            <span class="text-gray-900">{{ title|default:"Formulaire" }}</span>
+        </nav>
+        <h1 class="text-3xl font-bold text-gray-900">
+            <i class="fas fa-file-contract text-blue-600 mr-2"></i>
+            {{ title|default:"Contrat de location" }}
+        </h1>
+    </div>
+
+    <!-- Formulaire -->
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-900">
+                {% if contract %}
+                    Modifier le contrat {{ contract.contract_number }}
+                {% else %}
+                    Nouveau contrat de location
+                {% endif %}
+            </h2>
+        </div>
+        
+        <form method="post" enctype="multipart/form-data" class="p-6">
+            {% csrf_token %}
+            
+            <!-- Messages d'erreur -->
+            {% if form.errors %}
+            <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+                <h3 class="text-red-800 font-medium mb-2">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    Erreurs dans le formulaire
+                </h3>
+                <ul class="text-red-700 text-sm space-y-1">
+                    {% for field, errors in form.errors.items %}
+                        {% for error in errors %}
+                            <li>{{ field|title }} : {{ error }}</li>
+                        {% endfor %}
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Informations générales -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+                        Informations générales
+                    </h3>
+                    
+                    <!-- Numéro de contrat -->
+                    {% if contract %}
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Numéro de contrat
+                        </label>
+                        <input type="text" value="{{ contract.contract_number }}" disabled
+                               class="w-full px-3 py-2 border border-gray-300 bg-gray-100 rounded-lg">
+                        <p class="text-xs text-gray-500 mt-1">Le numéro de contrat ne peut pas être modifié</p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Bien immobilier -->
+                    <div>
+                        <label for="{{ form.property.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.property.label }}
+                        </label>
+                        {{ form.property }}
+                        {% if form.property.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.property.help_text }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Locataire -->
+                    <div>
+                        <label for="{{ form.tenant.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.tenant.label }}
+                        </label>
+                        {{ form.tenant }}
+                        {% if form.tenant.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.tenant.help_text }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Statut -->
+                    <div>
+                        <label for="{{ form.status.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.status.label }}
+                        </label>
+                        {{ form.status }}
+                        {% if form.status.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.status.help_text }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Période et conditions -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-medium text-gray-900 border-b border-gray-200 pb-2">
+                        Période et conditions
+                    </h3>
+                    
+                    <!-- Date de début -->
+                    <div>
+                        <label for="{{ form.start_date.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.start_date.label }}
+                        </label>
+                        {{ form.start_date }}
+                        {% if form.start_date.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.start_date.help_text }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Date de fin -->
+                    <div>
+                        <label for="{{ form.end_date.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.end_date.label }}
+                        </label>
+                        {{ form.end_date }}
+                        {% if form.end_date.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.end_date.help_text }}</p>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Loyer mensuel -->
+                    <div>
+                        <label for="{{ form.monthly_rent.id_for_label }}" 
+                               class="block text-sm font-medium text-gray-700 mb-1">
+                            {{ form.monthly_rent.label }}
+                        </label>
+                        <div class="relative">
+                            {{ form.monthly_rent }}
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                                <span class="text-gray-500 text-sm">FCFA</span>
+                            </div>
+                        </div>
+                        {% if form.monthly_rent.help_text %}
+                            <p class="text-xs text-gray-500 mt-1">{{ form.monthly_rent.help_text }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Boutons d'action -->
+            <div class="flex items-center justify-between pt-6 border-t border-gray-200 mt-6">
+                <a href="{% url 'contracts:list' %}" 
+                   class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors">
+                    <i class="fas fa-times mr-2"></i>Annuler
+                </a>
+                
+                <div class="flex space-x-3">
+                    {% if contract %}
+                        <a href="{% url 'contracts:detail' contract.id %}" 
+                           class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-eye mr-2"></i>Voir le contrat
+                        </a>
+                    {% endif %}
+                    
+                    <button type="submit" 
+                            class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg transition-colors">
+                        <i class="fas fa-save mr-2"></i>
+                        {% if contract %}Mettre à jour{% else %}Créer le contrat{% endif %}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Amélioration UX du formulaire
+document.addEventListener('DOMContentLoaded', function() {
+    // Calculer automatiquement la date de fin (1 an par défaut)
+    const startDateField = document.querySelector('input[name="start_date"]');
+    const endDateField = document.querySelector('input[name="end_date"]');
+    
+    if (startDateField && endDateField && !endDateField.value) {
+        startDateField.addEventListener('change', function() {
+            if (this.value) {
+                const startDate = new Date(this.value);
+                const endDate = new Date(startDate);
+                endDate.setFullYear(startDate.getFullYear() + 1);
+                endDateField.value = endDate.toISOString().split('T')[0];
+            }
+        });
+    }
+    
+    // Validation côté client
+    const form = document.querySelector('form');
+    if (form) {
+        form.addEventListener('submit', function(e) {
+            const startDate = new Date(startDateField.value);
+            const endDate = new Date(endDateField.value);
+            
+            if (endDate <= startDate) {
+                e.preventDefault();
+                alert('La date de fin doit être postérieure à la date de début.');
+                return false;
+            }
+        });
+    }
+    
+    // Styling des champs de formulaire
+    const fields = document.querySelectorAll('input, select, textarea');
+    fields.forEach(field => {
+        if (!field.classList.contains('styled')) {
+            field.classList.add('w-full', 'px-3', 'py-2', 'border', 'border-gray-300', 'rounded-lg', 'focus:ring-2', 'focus:ring-blue-500', 'focus:border-blue-500', 'styled');
+        }
+    });
+});
+
+console.log('Template contracts/form.html chargé avec succès');
+</script>
+{% endblock %}

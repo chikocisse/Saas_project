@@ -8,9 +8,21 @@ from apps.core.utils import generate_unique_reference
 User = get_user_model()
 
 
+# apps/maintenance/models.py - Version corrigée
+from django.db import models
+from django.contrib.auth import get_user_model
+from django.core.validators import MinValueValidator, MaxValueValidator
+from decimal import Decimal
+from apps.core.models import BaseModel
+from apps.core.utils import generate_unique_reference
+
+User = get_user_model()
+
+
 class Intervention(BaseModel):
     """Modèle pour les interventions de maintenance"""
     
+    # Numéro unique généré automatiquement
     numero_intervention = models.CharField(
         max_length=50,
         unique=True,
@@ -18,31 +30,15 @@ class Intervention(BaseModel):
         help_text="Généré automatiquement"
     )
     
-    bien = models.ForeignKey(
-        'properties.Property',
-        on_delete=models.CASCADE,
-        related_name='interventions',
-        verbose_name="Bien immobilier"
+    # Informations de base
+    titre = models.CharField(
+        max_length=200,
+        verbose_name="Titre"
     )
     
-    locataire = models.ForeignKey(
-        'tenants.Tenant',
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='interventions_signalees',
-        verbose_name="Locataire",
-        help_text="Peut être null pour les signalements internes"
-    )
-    
-    technicien = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name='interventions_assignees',
-        verbose_name="Technicien assigné",
-        limit_choices_to={'user_type__in': ['technicien', 'agent_terrain']}
+    description = models.TextField(
+        verbose_name="Description",
+        blank=True
     )
     
     type_intervention = models.CharField(
@@ -51,11 +47,12 @@ class Intervention(BaseModel):
             ('plomberie', 'Plomberie'),
             ('electricite', 'Électricité'),
             ('menage', 'Ménage'),
-            ('reparation', 'Réparation générale'),
+            ('reparation', 'Réparation'),
             ('peinture', 'Peinture'),
             ('serrurerie', 'Serrurerie'),
             ('climatisation', 'Climatisation'),
             ('jardinage', 'Jardinage'),
+            ('securite', 'Sécurité'),
             ('autres', 'Autres'),
         ],
         verbose_name="Type d'intervention"
@@ -73,15 +70,58 @@ class Intervention(BaseModel):
         verbose_name="Priorité"
     )
     
-    titre = models.CharField(
-        max_length=200,
-        verbose_name="Titre"
+    # Relations
+    bien = models.ForeignKey(
+        'properties.Property',
+        on_delete=models.CASCADE,
+        related_name='interventions',
+        verbose_name="Bien concerné"
     )
     
-    description = models.TextField(
-        verbose_name="Description du problème"
+    locataire = models.ForeignKey(
+        'tenants.Tenant',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='interventions_signalees',
+        verbose_name="Locataire",
+        help_text="Peut être null pour signalement interne"
     )
     
+    technicien = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='interventions_assignees',
+        verbose_name="Technicien assigné",
+        limit_choices_to={'user_type': 'technicien'}
+    )
+    
+    # Dates et planning
+    date_signalement = models.DateTimeField(
+        verbose_name="Date de signalement"
+    )
+    
+    date_assignation = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Date d'assignation"
+    )
+    
+    date_debut = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Date de début"
+    )
+    
+    date_fin = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Date de fin"
+    )
+    
+    # Statut
     statut = models.CharField(
         max_length=15,
         choices=[
@@ -95,30 +135,6 @@ class Intervention(BaseModel):
         verbose_name="Statut"
     )
     
-    # Dates
-    date_signalement = models.DateTimeField(
-        auto_now_add=True,
-        verbose_name="Date de signalement"
-    )
-    
-    date_assignation = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Date d'assignation"
-    )
-    
-    date_debut = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Date de début d'intervention"
-    )
-    
-    date_fin = models.DateTimeField(
-        null=True,
-        blank=True,
-        verbose_name="Date de fin d'intervention"
-    )
-    
     # Coûts
     cout_estime = models.DecimalField(
         max_digits=10,
@@ -126,7 +142,7 @@ class Intervention(BaseModel):
         null=True,
         blank=True,
         validators=[MinValueValidator(Decimal('0.00'))],
-        verbose_name="Coût estimé"
+        verbose_name="Coût estimé (FCFA)"
     )
     
     cout_reel = models.DecimalField(
@@ -135,21 +151,13 @@ class Intervention(BaseModel):
         null=True,
         blank=True,
         validators=[MinValueValidator(Decimal('0.00'))],
-        verbose_name="Coût réel"
+        verbose_name="Coût réel (FCFA)"
     )
     
-    # Commentaires et satisfaction
+    # Commentaires et rapports
     commentaire_technicien = models.TextField(
         verbose_name="Commentaire du technicien",
         blank=True
-    )
-    
-    satisfaction_locataire = models.IntegerField(
-        null=True,
-        blank=True,
-        validators=[MinValueValidator(1), MaxValueValidator(5)],
-        verbose_name="Note de satisfaction (1-5)",
-        help_text="Note donnée par le locataire"
     )
     
     commentaire_locataire = models.TextField(
@@ -157,13 +165,12 @@ class Intervention(BaseModel):
         blank=True
     )
     
-    # Métadonnées
-    signale_par = models.ForeignKey(
-        User,
-        on_delete=models.SET_NULL,
+    # Satisfaction (note de 1 à 5)
+    satisfaction_locataire = models.PositiveSmallIntegerField(
         null=True,
-        related_name='interventions_signalees',
-        verbose_name="Signalé par"
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        verbose_name="Satisfaction locataire (1-5)"
     )
     
     class Meta:
@@ -187,36 +194,24 @@ class Intervention(BaseModel):
         return f"{self.numero_intervention} - {self.titre}"
     
     @property
-    def duree_intervention(self):
-        """Calcule la durée de l'intervention en heures"""
-        if self.date_debut and self.date_fin:
-            delta = self.date_fin - self.date_debut
-            return round(delta.total_seconds() / 3600, 2)
-        return None
-    
-    @property
     def is_overdue(self):
         """Vérifie si l'intervention est en retard"""
         from django.utils import timezone
-        from datetime import timedelta
-        
-        if self.statut in ['complete', 'annule']:
-            return False
-        
-        # Délai selon la priorité
-        delais = {
-            'urgente': 2,      # 2 heures
-            'haute': 24,       # 24 heures
-            'normale': 72,     # 72 heures
-            'basse': 168,      # 1 semaine
-        }
-        
-        delai_heures = delais.get(self.priorite, 72)
-        date_limite = self.date_signalement + timedelta(hours=delai_heures)
-        
-        return timezone.now() > date_limite
+        # Une intervention est en retard si elle est signalée depuis plus de 2 jours
+        # et n'est pas encore terminée
+        if self.statut in ['signale', 'assigne', 'en_cours']:
+            return self.date_signalement < timezone.now() - timezone.timedelta(days=2)
+        return False
     
-    def assign_to_technician(self, technicien, assigned_by=None):
+    @property
+    def duree_intervention(self):
+        """Calcule la durée de l'intervention en minutes"""
+        if self.date_debut and self.date_fin:
+            delta = self.date_fin - self.date_debut
+            return int(delta.total_seconds() / 60)
+        return None
+    
+    def assign_to_technician(self, technicien):
         """Assigne l'intervention à un technicien"""
         from django.utils import timezone
         
@@ -224,49 +219,46 @@ class Intervention(BaseModel):
         self.statut = 'assigne'
         self.date_assignation = timezone.now()
         self.save()
-        
-        # Créer une notification pour le technicien
-        from apps.notifications.models import Notification
-        Notification.objects.create(
-            destinataire=technicien,
-            type_notification='intervention_assigned',
-            sujet=f"Nouvelle intervention assignée: {self.titre}",
-            message=f"Une intervention vous a été assignée pour le bien {self.bien.nom}",
-        )
     
     def start_intervention(self):
         """Démarre l'intervention"""
         from django.utils import timezone
         
-        self.statut = 'en_cours'
-        self.date_debut = timezone.now()
-        self.save()
+        if self.statut == 'assigne':
+            self.statut = 'en_cours'
+            self.date_debut = timezone.now()
+            self.save()
+            return True
+        return False
     
     def complete_intervention(self, commentaire="", cout_reel=None):
-        """Marque l'intervention comme terminée"""
+        """Termine l'intervention"""
         from django.utils import timezone
         
-        self.statut = 'complete'
-        self.date_fin = timezone.now()
-        if commentaire:
-            self.commentaire_technicien = commentaire
-        if cout_reel:
-            self.cout_reel = cout_reel
-        self.save()
-        
-        # Notifier le locataire si présent
-        if self.locataire:
-            from apps.notifications.models import Notification
-            Notification.objects.create(
-                destinataire=self.locataire.user,
-                type_notification='intervention_completed',
-                sujet=f"Intervention terminée: {self.titre}",
-                message=f"L'intervention dans votre logement a été complétée.",
-            )
+        if self.statut == 'en_cours':
+            self.statut = 'complete'
+            self.date_fin = timezone.now()
+            if commentaire:
+                self.commentaire_technicien = commentaire
+            if cout_reel:
+                self.cout_reel = cout_reel
+            self.save()
+            return True
+        return False
+    
+    def rate_satisfaction(self, rating, commentaire=""):
+        """Évalue la satisfaction"""
+        if 1 <= rating <= 5:
+            self.satisfaction_locataire = rating
+            if commentaire:
+                self.commentaire_locataire = commentaire
+            self.save()
+            return True
+        return False
 
 
 class InterventionMedia(BaseModel):
-    """Modèle pour les médias d'intervention (photos, documents)"""
+    """Modèle pour les médias associés aux interventions"""
     
     intervention = models.ForeignKey(
         Intervention,
@@ -278,11 +270,11 @@ class InterventionMedia(BaseModel):
     type_media = models.CharField(
         max_length=20,
         choices=[
-            ('photo_avant', 'Photo avant intervention'),
-            ('photo_apres', 'Photo après intervention'),
+            ('photo_avant', 'Photo avant'),
+            ('photo_apres', 'Photo après'),
             ('facture', 'Facture'),
-            ('rapport', 'Rapport d\'intervention'),
-            ('autre', 'Autre document'),
+            ('rapport', 'Rapport'),
+            ('autre', 'Autre'),
         ],
         verbose_name="Type de média"
     )
@@ -298,20 +290,25 @@ class InterventionMedia(BaseModel):
         blank=True
     )
     
+    date_upload = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Date d'upload"
+    )
+    
     uploaded_by = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
-        verbose_name="Téléchargé par"
+        verbose_name="Uploadé par"
     )
     
     class Meta:
         verbose_name = "Média d'intervention"
-        verbose_name_plural = "Médias d'intervention"
-        ordering = ['-created_at']
+        verbose_name_plural = "Médias d'interventions"
+        ordering = ['-date_upload']
     
     def __str__(self):
-        return f"{self.intervention.numero_intervention} - {self.type_media}"
+        return f"{self.intervention.numero_intervention} - {self.get_type_media_display()}"
 
 
 class MaintenanceSchedule(BaseModel):

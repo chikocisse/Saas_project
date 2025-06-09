@@ -1,1 +1,330 @@
- 
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gestion des Contrats - Seyni Properties{% endblock %}
+
+{% block extra_css %}
+<style>
+    .contract-card {
+        transition: all 0.3s ease;
+        border-left: 4px solid #3b82f6;
+    }
+    
+    .contract-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+    
+    /* Statuts des contrats */
+    .status-active { 
+        border-left-color: #10b981;
+        background: linear-gradient(145deg, #f0fdf4, #dcfce7); 
+    }
+    .status-expired { 
+        border-left-color: #f59e0b;
+        background: linear-gradient(145deg, #fffbeb, #fef3c7); 
+    }
+    .status-terminated { 
+        border-left-color: #ef4444;
+        background: linear-gradient(145deg, #fef2f2, #fecaca); 
+    }
+    .status-draft { 
+        border-left-color: #6b7280;
+        background: linear-gradient(145deg, #f9fafb, #f3f4f6); 
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-50">
+    <!-- Header -->
+    <div class="bg-white shadow-sm border-b border-gray-200 mb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <nav class="flex items-center space-x-2 text-sm text-gray-500 mb-2">
+                        <a href="{% url 'dashboard:index' %}" class="hover:text-blue-600">Dashboard</a>
+                        <i class="fas fa-chevron-right text-xs"></i>
+                        <span class="text-gray-900">Contrats</span>
+                    </nav>
+                    <h1 class="text-3xl font-bold text-gray-900">
+                        <i class="fas fa-file-contract text-blue-600 mr-2"></i>
+                        Gestion des Contrats
+                    </h1>
+                    <p class="text-gray-600 mt-1">Suivi et gestion de tous vos contrats de location</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Bouton expirations temporairement désactivé -->
+                    <span class="bg-orange-100 text-orange-800 px-4 py-2 rounded-lg">
+                        <i class="fas fa-clock mr-2"></i>
+                        Expirations <span class="bg-orange-200 text-xs px-2 py-1 rounded-full ml-1">{{ stats.expiring_soon|default:0 }}</span>
+                    </span>
+                    <a href="{% url 'contracts:create' %}" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-plus mr-2"></i>Nouveau Contrat
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Statistiques -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-gradient-to-r from-green-500 to-green-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-green-100 text-sm">Contrats Actifs</p>
+                        <p class="text-3xl font-bold">{{ stats.active_contracts|default:0 }}</p>
+                    </div>
+                    <i class="fas fa-check-circle text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-orange-100 text-sm">Expirent Bientôt</p>
+                        <p class="text-3xl font-bold">{{ stats.expiring_soon|default:0 }}</p>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-purple-100 text-sm">Revenus Mensuels</p>
+                        <p class="text-xl font-bold">{{ stats.monthly_revenue|floatformat:0|default:0 }}</p>
+                        <p class="text-xs text-purple-200">FCFA</p>
+                    </div>
+                    <i class="fas fa-money-bill-wave text-2xl opacity-80"></i>
+                </div>
+            </div>
+
+            <div class="bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-red-100 text-sm">Résiliés</p>
+                        <p class="text-3xl font-bold">{{ stats.terminated_contracts|default:0 }}</p>
+                    </div>
+                    <i class="fas fa-ban text-2xl opacity-80"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recherche -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <form method="GET" class="flex items-center space-x-4">
+                <div class="flex-1">
+                    <input type="text" name="search" value="{{ search|default:'' }}" 
+                           placeholder="Rechercher un contrat..." 
+                           class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <select name="statut" class="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tous les statuts</option>
+                        {% for status_code, status_label in statut_choices %}
+                            <option value="{{ status_code }}" {% if status_code == statut %}selected{% endif %}>{{ status_label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg">
+                    <i class="fas fa-search mr-2"></i>Rechercher
+                </button>
+            </form>
+        </div>
+
+        <!-- Liste des Contrats -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">
+                    <i class="fas fa-file-contract text-blue-500 mr-2"></i>
+                    Contrats ({{ contracts|length }})
+                </h3>
+            </div>
+            
+            <div class="p-6">
+                {% for contract in contracts %}
+                <div class="contract-card status-{{ contract.status }} rounded-lg p-6 mb-4">
+                    <div class="flex items-center justify-between">
+                        <!-- Informations du contrat -->
+                        <div class="flex items-center space-x-4">
+                            <div class="w-16 h-16 bg-white rounded-lg flex items-center justify-center shadow-sm">
+                                <i class="fas fa-file-contract text-2xl text-blue-600"></i>
+                            </div>
+                            
+                            <div>
+                                <div class="flex items-center space-x-3 mb-2">
+                                    <h4 class="text-lg font-semibold text-gray-800">
+                                        {{ contract.property.name|default:contract.property }}
+                                    </h4>
+                                    <span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">
+                                        {{ contract.contract_number }}
+                                    </span>
+                                </div>
+                                
+                                <div class="space-y-1 text-sm text-gray-600">
+                                    <div>
+                                        <strong>Locataire:</strong> {{ contract.tenant.user.get_full_name }}
+                                    </div>
+                                    <div>
+                                        <strong>Période:</strong> {{ contract.start_date|date:"d/m/Y" }} au {{ contract.end_date|date:"d/m/Y" }}
+                                    </div>
+                                    <div>
+                                        <strong>Loyer:</strong> {{ contract.monthly_rent|floatformat:0 }} FCFA/mois
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Statut et Actions -->
+                        <div class="flex items-center space-x-4">
+                            <!-- Statut -->
+                            <div class="text-center">
+                                {% if contract.status == 'active' %}
+                                    <span class="px-4 py-2 bg-green-100 text-green-800 text-sm rounded-full font-medium">
+                                        <i class="fas fa-check-circle mr-1"></i>Actif
+                                    </span>
+                                {% elif contract.status == 'expired' %}
+                                    <span class="px-4 py-2 bg-orange-100 text-orange-800 text-sm rounded-full font-medium">
+                                        <i class="fas fa-clock mr-1"></i>Expiré
+                                    </span>
+                                {% elif contract.status == 'terminated' %}
+                                    <span class="px-4 py-2 bg-red-100 text-red-800 text-sm rounded-full font-medium">
+                                        <i class="fas fa-ban mr-1"></i>Résilié
+                                    </span>
+                                {% elif contract.status == 'draft' %}
+                                    <span class="px-4 py-2 bg-gray-100 text-gray-800 text-sm rounded-full font-medium">
+                                        <i class="fas fa-edit mr-1"></i>Brouillon
+                                    </span>
+                                {% else %}
+                                    <span class="px-4 py-2 bg-gray-100 text-gray-800 text-sm rounded-full font-medium">
+                                        {{ contract.get_status_display|default:contract.status|title }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Actions -->
+                            <div class="flex space-x-2">
+                                <a href="{% url 'contracts:detail' contract.id %}" 
+                                   class="p-2 text-blue-600 hover:bg-blue-100 rounded-lg transition-colors" 
+                                   title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                
+                                <a href="{% url 'contracts:edit' contract.id %}" 
+                                   class="p-2 text-green-600 hover:bg-green-100 rounded-lg transition-colors" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                
+                                <!-- Actions disponibles seulement via les URLs existantes -->
+                                {% if contract.status == 'active' %}
+                                <button onclick="actionNotAvailable('Renouveler')" 
+                                   class="p-2 text-gray-400 rounded-lg cursor-not-allowed" 
+                                   title="Renouvellement - Bientôt disponible">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                                
+                                <button onclick="actionNotAvailable('Suspendre')" 
+                                   class="p-2 text-gray-400 rounded-lg cursor-not-allowed" 
+                                   title="Suspension - Bientôt disponible">
+                                    <i class="fas fa-pause"></i>
+                                </button>
+                                
+                                <a href="{% url 'contracts:delete' contract.id %}" 
+                                   class="p-2 text-red-600 hover:bg-red-100 rounded-lg transition-colors" 
+                                   title="Supprimer"
+                                   onclick="return confirm('Supprimer ce contrat ?')">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-12">
+                    <i class="fas fa-file-contract text-6xl text-gray-300 mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-600 mb-2">Aucun contrat trouvé</h3>
+                    <p class="text-gray-500 mb-4">Commencez par créer votre premier contrat de location.</p>
+                    <a href="{% url 'contracts:create' %}" class="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                        <i class="fas fa-plus mr-2"></i>Créer un contrat
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination -->
+            {% if contracts.has_other_pages %}
+            <div class="px-6 py-4 border-t border-gray-200 bg-gray-50">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-gray-700">
+                        Affichage de {{ contracts.start_index|default:1 }} à {{ contracts.end_index|default:contracts|length }} 
+                        sur {{ contracts.paginator.count|default:contracts|length }} contrats
+                    </div>
+                    <div class="flex space-x-2">
+                        {% if contracts.has_previous %}
+                        <a href="?page={{ contracts.previous_page_number }}" 
+                           class="px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
+                            Précédent
+                        </a>
+                        {% endif %}
+                        
+                        <span class="px-3 py-2 bg-blue-600 text-white rounded-lg text-sm">
+                            {{ contracts.number|default:1 }}
+                        </span>
+                        
+                        {% if contracts.has_next %}
+                        <a href="?page={{ contracts.next_page_number }}" 
+                           class="px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50">
+                            Suivant
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Actions rapides en bas -->
+        {% if contracts %}
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden mt-8">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800">
+                    <i class="fas fa-bolt mr-2 text-yellow-500"></i>
+                    Actions rapides
+                </h3>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <button onclick="actionNotAvailable('Export')" class="bg-gray-400 cursor-not-allowed text-white px-4 py-3 rounded-lg text-center">
+                        <i class="fas fa-download mr-2"></i>Exporter (Bientôt)
+                    </button>
+                    <button onclick="actionNotAvailable('Rappels')" class="bg-gray-400 cursor-not-allowed text-white px-4 py-3 rounded-lg text-center">
+                        <i class="fas fa-bell mr-2"></i>Rappels (Bientôt)
+                    </button>
+                    <button onclick="actionNotAvailable('Rapports')" class="bg-gray-400 cursor-not-allowed text-white px-4 py-3 rounded-lg text-center">
+                        <i class="fas fa-chart-bar mr-2"></i>Rapports (Bientôt)
+                    </button>
+                    <button onclick="actionNotAvailable('Expirations')" class="bg-gray-400 cursor-not-allowed text-white px-4 py-3 rounded-lg text-center">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Expirations (Bientôt)
+                    </button>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Fonction pour les actions non disponibles
+function actionNotAvailable(action) {
+    alert(action + ' sera bientôt disponible ! En cours de développement.');
+}
+
+// Messages pour le développement
+console.log('Template contracts/list.html chargé avec succès');
+console.log('Contrats affichés:', {{ contracts|length }});
+</script>
+{% endblock %}

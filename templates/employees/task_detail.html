@@ -1,0 +1,816 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ task.titre }} - Détail Tâche{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Couleurs Seyni Properties */
+:root {
+    --seyni-primary: #a25946;
+    --seyni-secondary: #23456b;
+    --seyni-primary-light: #fdf6f0;
+    --seyni-secondary-light: #e6f2ff;
+    --seyni-primary-dark: #8b4938;
+    --seyni-secondary-dark: #1a3757;
+}
+
+/* Animations d'entrée */
+.task-container {
+    animation: slideIn 0.4s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Navigation breadcrumb */
+.breadcrumb-link {
+    color: var(--seyni-primary);
+    transition: color 0.2s ease;
+}
+
+.breadcrumb-link:hover {
+    color: var(--seyni-secondary);
+}
+
+/* Titre principal */
+.main-title {
+    color: var(--seyni-secondary);
+}
+
+.title-icon {
+    color: var(--seyni-primary);
+}
+
+/* Boutons avec couleurs Seyni Properties */
+.btn-primary {
+    background: linear-gradient(135deg, var(--seyni-primary) 0%, var(--seyni-secondary) 100%);
+    transition: all 0.2s ease;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--seyni-primary-dark) 0%, var(--seyni-secondary-dark) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.btn-secondary {
+    background: var(--seyni-secondary);
+    color: white;
+    transition: all 0.2s ease;
+}
+
+.btn-secondary:hover {
+    background: var(--seyni-secondary-dark);
+    transform: translateY(-1px);
+}
+
+.btn-tertiary {
+    background: var(--seyni-primary);
+    color: white;
+    transition: all 0.2s ease;
+}
+
+.btn-tertiary:hover {
+    background: var(--seyni-primary-dark);
+    transform: translateY(-1px);
+}
+
+/* Cards et sections */
+.section-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+    overflow: hidden;
+    border: 1px solid #f3f4f6;
+    transition: all 0.3s ease;
+}
+
+.section-card:hover {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.section-header {
+    background: linear-gradient(135deg, var(--seyni-primary-light) 0%, var(--seyni-secondary-light) 100%);
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.section-title {
+    color: white;
+    font-weight: 600;
+}
+
+.section-icon {
+    color: white;
+}
+
+/* Badges de statut personnalisés */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    color: white;
+}
+
+.status-planifie {
+    background: var(--seyni-secondary);
+}
+
+.status-en_cours {
+    background: var(--seyni-primary);
+}
+
+.status-complete {
+    background: #16a34a;
+}
+
+.status-annule {
+    background: #dc2626;
+}
+
+/* Zones d'information spécialisées */
+.info-highlight {
+    background: var(--seyni-secondary-light);
+    border: 1px solid #bde0ff;
+    border-radius: 8px;
+    color: var(--seyni-secondary);
+}
+
+.comment-section {
+    background: var(--seyni-primary-light);
+    border: 1px solid #f2d4c2;
+    border-radius: 8px;
+    color: var(--seyni-primary-dark);
+}
+
+.description-section {
+    background: #f8fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    color: var(--seyni-secondary);
+}
+
+/* Récurrence section */
+.recurrence-section {
+    background: #fefce8;
+    border: 1px solid #fde047;
+    border-radius: 8px;
+    color: #a16207;
+}
+
+/* Performance indicators */
+.performance-good {
+    background: #f0fdf4;
+    color: #16a34a;
+}
+
+.performance-warning {
+    background: var(--seyni-primary-light);
+    color: var(--seyni-primary);
+}
+
+.performance-danger {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* Timeline avec couleurs Seyni Properties */
+.timeline-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.timeline-created {
+    background: var(--seyni-secondary);
+}
+
+.timeline-started {
+    background: var(--seyni-primary);
+}
+
+.timeline-completed {
+    background: #16a34a;
+}
+
+/* Grille responsive améliorée */
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.detail-item {
+    padding: 0.75rem 0;
+}
+
+.detail-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #6b7280;
+    margin-bottom: 0.25rem;
+}
+
+.detail-value {
+    font-weight: 600;
+    color: var(--seyni-secondary);
+}
+
+/* Boutons d'action avec animations */
+.action-btn {
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.action-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.action-btn:active {
+    transform: translateY(0);
+}
+
+.action-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+.action-btn:hover::before {
+    left: 100%;
+}
+
+/* Responsive design amélioré */
+@media (max-width: 768px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .task-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+    }
+    
+    .task-actions {
+        flex-direction: column;
+        width: 100%;
+    }
+    
+    .action-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Focus states avec couleurs Seyni Properties */
+button:focus,
+a:focus {
+    outline: 2px solid var(--seyni-primary);
+    outline-offset: 2px;
+}
+
+/* Loading states */
+.btn-loading {
+    opacity: 0.7;
+    cursor: not-allowed;
+    position: relative;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    margin: auto;
+    border: 2px solid transparent;
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Transitions fluides pour tous les éléments */
+* {
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Amélioration de l'accessibilité */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Effets hover pour les cards */
+.property-card:hover {
+    border-color: var(--seyni-primary);
+    box-shadow: 0 4px 12px rgba(162, 89, 70, 0.15);
+}
+
+/* Animation des icônes */
+.animated-icon {
+    transition: transform 0.2s ease;
+}
+
+.animated-icon:hover {
+    transform: scale(1.1);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6 task-container">
+    <!-- En-tête avec breadcrumb -->
+    <div class="flex items-center justify-between mb-6 task-header">
+        <div>
+            <nav class="flex items-center text-sm text-gray-500 mb-2">
+                <a href="{% url 'dashboard:index' %}" class="breadcrumb-link">Dashboard</a>
+                <i class="fas fa-chevron-right text-xs mx-2"></i>
+                <a href="{% url 'employees:tasks' %}" class="breadcrumb-link">Tâches</a>
+                <i class="fas fa-chevron-right text-xs mx-2"></i>
+                <span class="text-gray-900">{{ task.titre }}</span>
+            </nav>
+            <h1 class="text-3xl font-bold main-title">
+                <i class="fas fa-tasks title-icon mr-2 animated-icon"></i>
+                {{ task.titre }}
+            </h1>
+            <p class="text-gray-600 mt-1">{{ task.get_type_tache_display }} - {{ task.assigne_a.get_full_name }}</p>
+        </div>
+        <div class="flex items-center space-x-4 task-actions">
+            {% if task.statut == 'planifie' %}
+            <button onclick="startTask({{ task.id }})" 
+                    class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg action-btn">
+                <i class="fas fa-play mr-2"></i>Démarrer
+            </button>
+            {% endif %}
+            
+            {% if task.statut == 'en_cours' %}
+            <button onclick="completeTask({{ task.id }})" 
+                    class="btn-tertiary px-4 py-2 rounded-lg action-btn">
+                <i class="fas fa-check mr-2"></i>Terminer
+            </button>
+            {% endif %}
+            
+            <a href="{% url 'employees:tasks' %}" 
+               class="btn-secondary px-4 py-2 rounded-lg action-btn">
+                <i class="fas fa-arrow-left mr-2"></i>Retour
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Informations principales -->
+        <div class="lg:col-span-2">
+            <div class="section-card">
+                <div class="section-header px-6 py-4">
+                    <h2 class="text-xl section-title">
+                        <i class="fas fa-info-circle section-icon mr-2"></i>
+                        Détails de la tâche
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <label class="detail-label">Titre</label>
+                            <p class="text-lg font-semibold detail-value">{{ task.titre }}</p>
+                        </div>
+                        <div class="detail-item">
+                            <label class="detail-label">Type</label>
+                            <p class="detail-value">{{ task.get_type_tache_display }}</p>
+                        </div>
+                        <div class="detail-item">
+                            <label class="detail-label">Statut</label>
+                            <span class="status-badge status-{{ task.statut }}">
+                                <i class="fas fa-circle"></i>
+                                {{ task.get_statut_display }}
+                            </span>
+                        </div>
+                        <div class="detail-item">
+                            <label class="detail-label">Date prévue</label>
+                            <p class="detail-value">{{ task.date_prevue|date:"d/m/Y à H:i" }}</p>
+                        </div>
+                        <div class="detail-item">
+                            <label class="detail-label">Assigné à</label>
+                            <p class="detail-value">{{ task.assigne_a.get_full_name }}</p>
+                        </div>
+                        {% if task.duree_estimee %}
+                        <div class="detail-item">
+                            <label class="detail-label">Durée estimée</label>
+                            <p class="detail-value">{{ task.duree_estimee }} minutes</p>
+                        </div>
+                        {% endif %}
+                        {% if task.date_debut %}
+                        <div class="detail-item">
+                            <label class="detail-label">Date de début</label>
+                            <p class="detail-value">{{ task.date_debut|date:"d/m/Y à H:i" }}</p>
+                        </div>
+                        {% endif %}
+                        {% if task.date_fin %}
+                        <div class="detail-item">
+                            <label class="detail-label">Date de fin</label>
+                            <p class="detail-value">{{ task.date_fin|date:"d/m/Y à H:i" }}</p>
+                        </div>
+                        {% endif %}
+                        {% if task.duree_reelle %}
+                        <div class="detail-item">
+                            <label class="detail-label">Durée réelle</label>
+                            <p class="detail-value">{{ task.duree_reelle }} minutes</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Description -->
+                    {% if task.description %}
+                    <div class="mt-6">
+                        <label class="detail-label mb-2 block">Description</label>
+                        <div class="description-section p-4">
+                            <p class="whitespace-pre-line">{{ task.description }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Commentaire -->
+                    {% if task.commentaire %}
+                    <div class="mt-6">
+                        <label class="detail-label mb-2 block">Commentaire de l'employé</label>
+                        <div class="comment-section p-4">
+                            <p class="whitespace-pre-line">{{ task.commentaire }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Récurrence -->
+                    {% if task.is_recurrente %}
+                    <div class="mt-6">
+                        <h3 class="text-lg font-medium section-title mb-3">Récurrence</h3>
+                        <div class="recurrence-section p-4">
+                            <div class="flex items-center">
+                                <i class="fas fa-sync-alt mr-2 animated-icon"></i>
+                                <span>
+                                    Tâche {{ task.get_recurrence_type_display|lower }}
+                                    {% if task.recurrence_fin %}
+                                        jusqu'au {{ task.recurrence_fin|date:"d/m/Y" }}
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Historique des actions -->
+            <div class="section-card mt-6">
+                <div class="section-header px-6 py-4">
+                    <h2 class="text-xl section-title">
+                        <i class="fas fa-history section-icon mr-2"></i>
+                        Historique
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div class="flex items-center">
+                            <div class="timeline-dot timeline-created"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">
+                                    Tâche créée par {{ task.cree_par.get_full_name }}
+                                </p>
+                                <p class="text-xs text-gray-500">{{ task.created_at|date:"d/m/Y à H:i" }}</p>
+                            </div>
+                        </div>
+                        
+                        {% if task.date_debut %}
+                        <div class="flex items-center">
+                            <div class="timeline-dot timeline-started"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Tâche démarrée</p>
+                                <p class="text-xs text-gray-500">{{ task.date_debut|date:"d/m/Y à H:i" }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        {% if task.date_fin %}
+                        <div class="flex items-center">
+                            <div class="timeline-dot timeline-completed"></div>
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Tâche terminée</p>
+                                <p class="text-xs text-gray-500">{{ task.date_fin|date:"d/m/Y à H:i" }}</p>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div>
+            <!-- Bien concerné -->
+            {% if task.bien %}
+            <div class="section-card property-card">
+                <div class="section-header px-6 py-4">
+                    <h2 class="text-xl section-title">
+                        <i class="fas fa-home section-icon mr-2"></i>
+                        Bien concerné
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="detail-label mb-1 block">Nom du bien</label>
+                            <p class="font-medium detail-value">{{ task.bien.name }}</p>
+                        </div>
+                        {% if task.bien.address %}
+                        <div>
+                            <label class="detail-label mb-1 block">Adresse</label>
+                            <p class="detail-value">{{ task.bien.address }}</p>
+                        </div>
+                        {% endif %}
+                        <div class="pt-4">
+                            <a href="#" onclick="showPropertyDetails()" 
+                               class="inline-flex items-center px-3 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 action-btn">
+                                <i class="fas fa-eye mr-2"></i>
+                                Voir le bien
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Informations de performance -->
+            {% if task.statut == 'complete' %}
+            <div class="section-card mt-6">
+                <div class="section-header px-6 py-4">
+                    <h2 class="text-xl section-title">
+                        <i class="fas fa-chart-line section-icon mr-2"></i>
+                        Performance
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-4">
+                        {% if task.duree_estimee and task.duree_reelle %}
+                        <div>
+                            <label class="detail-label mb-1 block">Efficacité</label>
+                            {% if task.duree_reelle <= task.duree_estimee %}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium performance-good">
+                                    <i class="fas fa-check mr-2"></i>Dans les temps
+                                </span>
+                            {% else %}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium performance-warning">
+                                    <i class="fas fa-clock mr-2"></i>Dépassement
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        
+                        {% if task.is_overdue %}
+                        <div>
+                            <label class="detail-label mb-1 block">Statut timing</label>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium performance-danger">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>En retard
+                            </span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Actions rapides -->
+            <div class="section-card mt-6">
+                <div class="section-header px-6 py-4">
+                    <h2 class="text-xl section-title">
+                        <i class="fas fa-bolt section-icon mr-2"></i>
+                        Actions rapides
+                    </h2>
+                </div>
+                <div class="p-6">
+                    <div class="space-y-3">
+                        {% if task.statut == 'planifie' %}
+                        <button onclick="startTask({{ task.id }})" 
+                                class="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg action-btn">
+                            <i class="fas fa-play mr-2"></i>Démarrer la tâche
+                        </button>
+                        {% endif %}
+                        
+                        {% if task.statut == 'en_cours' %}
+                        <button onclick="completeTask({{ task.id }})" 
+                                class="w-full btn-tertiary px-4 py-2 rounded-lg action-btn">
+                            <i class="fas fa-check mr-2"></i>Terminer la tâche
+                        </button>
+                        {% endif %}
+                        
+                        <button onclick="duplicateTask()" 
+                                class="w-full btn-primary px-4 py-2 rounded-lg action-btn">
+                            <i class="fas fa-copy mr-2"></i>Dupliquer
+                        </button>
+                        
+                        <button onclick="reportIssue()" 
+                                class="w-full bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg action-btn">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>Signaler un problème
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Reprendre les fonctions de l'autre template
+function startTask(taskId) {
+    if (!confirm('Démarrer cette tâche ?')) return;
+    
+    // Ajouter état de chargement
+    const btn = event.target;
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+    
+    fetch(`/employees/tasks/${taskId}/start/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(data.error, 'error');
+            btn.classList.remove('btn-loading');
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        showToast('Erreur lors du démarrage de la tâche', 'error');
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+    });
+}
+
+function completeTask(taskId) {
+    const commentaire = prompt('Commentaire (optionnel) :');
+    const temps_passe = prompt('Temps passé en minutes (optionnel) :');
+    
+    // Ajouter état de chargement
+    const btn = event.target;
+    btn.classList.add('btn-loading');
+    btn.disabled = true;
+    
+    const formData = new FormData();
+    if (commentaire) formData.append('commentaire', commentaire);
+    if (temps_passe) formData.append('temps_passe', temps_passe);
+    
+    fetch(`/employees/tasks/${taskId}/complete/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCSRFToken(),
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast(data.message, 'success');
+            setTimeout(() => location.reload(), 1000);
+        } else {
+            showToast(data.error, 'error');
+            btn.classList.remove('btn-loading');
+            btn.disabled = false;
+        }
+    })
+    .catch(error => {
+        showToast('Erreur lors de la finalisation de la tâche', 'error');
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+    });
+}
+
+function duplicateTask() {
+    showToast('Duplication de tâche en cours de développement', 'info');
+}
+
+function reportIssue() {
+    showToast('Signalement de problème en cours de développement', 'info');
+}
+
+function showPropertyDetails() {
+    showToast('Détails du bien en cours de développement', 'info');
+}
+
+// Fonctions utilitaires
+function getCSRFToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '{{ csrf_token }}';
+}
+
+// Toast amélioré avec couleurs Seyni Properties
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    
+    let bgColor, textColor, icon;
+    switch(type) {
+        case 'success':
+            bgColor = '#16a34a';
+            textColor = 'white';
+            icon = 'fas fa-check-circle';
+            break;
+        case 'error':
+            bgColor = '#dc2626';
+            textColor = 'white';
+            icon = 'fas fa-exclamation-circle';
+            break;
+        case 'warning':
+            bgColor = '#a25946';
+            textColor = 'white';
+            icon = 'fas fa-exclamation-triangle';
+            break;
+        default:
+            bgColor = '#23456b';
+            textColor = 'white';
+            icon = 'fas fa-info-circle';
+    }
+    
+    toast.className = 'fixed top-4 right-4 z-50 px-6 py-4 rounded-lg shadow-lg transition-all duration-300 transform translate-x-full opacity-0 flex items-center gap-3';
+    toast.style.backgroundColor = bgColor;
+    toast.style.color = textColor;
+    
+    toast.innerHTML = `
+        <i class="${icon}"></i>
+        <span>${message}</span>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Animation d'entrée
+    setTimeout(() => {
+        toast.style.opacity = '1';
+        toast.style.transform = 'translateX(0)';
+    }, 100);
+    
+    // Animation de sortie
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(100%)';
+        setTimeout(() => toast.remove(), 300);
+    }, 5000);
+}
+
+// Ajouter le token CSRF
+document.addEventListener('DOMContentLoaded', function() {
+    if (!document.querySelector('[name=csrfmiddlewaretoken]')) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'csrfmiddlewaretoken';
+        input.value = '{{ csrf_token }}';
+        document.body.appendChild(input);
+    }
+    
+    // Ajouter animations de fade-in pour les éléments
+    const cards = document.querySelectorAll('.section-card');
+    cards.forEach((card, index) => {
+        card.style.animationDelay = `${index * 0.1}s`;
+        card.style.opacity = '0';
+        card.style.animation = 'slideIn 0.6s ease-out forwards';
+    });
+});
+
+console.log('Template task_detail.html chargé avec succès - Seyni Properties');
+</script>
+{% endblock %}
