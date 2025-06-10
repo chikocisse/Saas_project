@@ -1248,54 +1248,98 @@ def upload_media_mobile(request, item_type, item_id):
 
 @login_required
 def quick_report_mobile(request, item_type, item_id):
-    """Formulaire de rapport rapide mobile"""
-    if item_type == 'task':
-        item = get_object_or_404(Task, id=item_id, assigne_a=request.user)
-        template = 'employees/mobile/task_quick_report.html'
-    elif item_type == 'intervention':
-        item = get_object_or_404(Intervention, id=item_id, technicien=request.user)
-        template = 'employees/mobile/intervention_quick_report.html'
-    else:
-        return JsonResponse({'error': 'Type invalide'}, status=400)
+    """Formulaire de rapport rapide mobile avec debug amélioré"""
     
-    if request.method == 'POST':
-        try:
-            # Traitement du rapport selon le type
-            if item_type == 'task':
-                commentaire = request.POST.get('commentaire', '').strip()
-                if commentaire:
-                    item.commentaire = commentaire
-                    item.save()
+    print(f"DEBUG: quick_report_mobile appelé avec item_type={item_type}, item_id={item_id}")
+    print(f"DEBUG: Method={request.method}")
+    print(f"DEBUG: POST data={request.POST}")
+    
+    try:
+        if item_type == 'task':
+            item = get_object_or_404(Task, id=item_id, assigne_a=request.user)
+            template = 'employees/mobile/task_quick_report.html'
+        elif item_type == 'intervention':
+            item = get_object_or_404(Intervention, id=item_id, technicien=request.user)
+            template = 'employees/mobile/intervention_quick_report.html'
+        else:
+            print(f"DEBUG: Type invalide: {item_type}")
+            return JsonResponse({'success': False, 'error': f'Type invalide: {item_type}'}, status=400)
+        
+        print(f"DEBUG: Item trouvé: {item}")
+        
+        if request.method == 'POST':
+            try:
+                # Traitement du rapport selon le type
+                if item_type == 'task':
+                    commentaire = request.POST.get('commentaire', '').strip()
+                    print(f"DEBUG: Commentaire task: '{commentaire}'")
                     
-            elif item_type == 'intervention':
-                commentaire = request.POST.get('commentaire_technicien', '').strip()
-                cout_reel = request.POST.get('cout_reel')
+                    if commentaire:
+                        item.commentaire = commentaire
+                        item.save()
+                        print(f"DEBUG: Task sauvegardée avec commentaire")
+                    else:
+                        return JsonResponse({
+                            'success': False, 
+                            'error': 'Le commentaire ne peut pas être vide'
+                        })
+                        
+                elif item_type == 'intervention':
+                    commentaire = request.POST.get('commentaire_technicien', '').strip()
+                    cout_reel = request.POST.get('cout_reel', '').strip()
+                    
+                    print(f"DEBUG: Commentaire intervention: '{commentaire}'")
+                    print(f"DEBUG: Coût réel: '{cout_reel}'")
+                    
+                    if commentaire:
+                        item.commentaire_technicien = commentaire
+                    else:
+                        return JsonResponse({
+                            'success': False, 
+                            'error': 'Le rapport technique ne peut pas être vide'
+                        })
+                        
+                    if cout_reel:
+                        try:
+                            item.cout_reel = float(cout_reel)
+                            print(f"DEBUG: Coût réel converti: {item.cout_reel}")
+                        except ValueError as e:
+                            print(f"DEBUG: Erreur conversion coût: {e}")
+                            return JsonResponse({
+                                'success': False, 
+                                'error': 'Le coût doit être un nombre valide'
+                            })
+                    
+                    item.save()
+                    print(f"DEBUG: Intervention sauvegardée")
                 
-                if commentaire:
-                    item.commentaire_technicien = commentaire
-                if cout_reel:
-                    try:
-                        item.cout_reel = float(cout_reel)
-                    except ValueError:
-                        pass
-                item.save()
-            
-            return JsonResponse({
-                'success': True,
-                'message': 'Rapport sauvegardé !',
-                'redirect': f'/employees/mobile/{item_type}s/{item_id}/'
-            })
-            
-        except Exception as e:
-            return JsonResponse({'success': False, 'error': str(e)})
-    
-    context = {
-        'item': item,
-        'item_type': item_type,
-    }
-    
-    return render(request, template, context)
-
+                return JsonResponse({
+                    'success': True,
+                    'message': 'Rapport sauvegardé avec succès !',
+                    'redirect': f'/employees/mobile/{item_type}s/{item_id}/'
+                })
+                
+            except Exception as e:
+                print(f"DEBUG: Erreur lors de la sauvegarde: {e}")
+                return JsonResponse({
+                    'success': False, 
+                    'error': f'Erreur lors de la sauvegarde: {str(e)}'
+                })
+        
+        # GET request - afficher le formulaire
+        context = {
+            'item': item,
+            'item_type': item_type,
+        }
+        
+        return render(request, template, context)
+        
+    except Exception as e:
+        print(f"DEBUG: Erreur générale: {e}")
+        return JsonResponse({
+            'success': False, 
+            'error': f'Erreur générale: {str(e)}'
+        })
 
 @login_required
 def my_schedule_mobile(request):

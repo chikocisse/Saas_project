@@ -555,16 +555,9 @@
             }
         }
 
+        // ===== FONCTION CORRIGÉE - VERSION 2 =====
         async function completeIntervention() {
-            // Vérifier qu'un rapport est fourni
-            const rapport = '{{ intervention.commentaire_technicien }}';
-            if (!rapport.trim()) {
-                showToast('Veuillez d\'abord ajouter un rapport technique', 'warning');
-                openReportModal();
-                return;
-            }
-
-            // Confirmation
+            // Confirmation simple - pas de vérification de rapport obligatoire
             if (!confirm('Êtes-vous sûr de vouloir terminer cette intervention ?')) {
                 return;
             }
@@ -630,23 +623,140 @@
             }
         }
 
-        // ===== Modals =====
-        function openCameraModal() {
-            document.getElementById('camera-modal').classList.remove('hidden');
+        // ===== Modal rapport =====
+        function openReportModal() {
+            const modal = document.getElementById('report-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    const content = modal.querySelector('.bg-white') || modal.querySelector('[class*="translate-y"]');
+                    if (content) {
+                        content.classList.remove('translate-y-full');
+                    }
+                }, 10);
+            }
         }
 
-        function openReportModal() {
-            document.getElementById('report-modal').classList.remove('hidden');
+        function closeReportModal() {
+            const modal = document.getElementById('report-modal');
+            if (modal) {
+                const content = modal.querySelector('.bg-white') || modal.querySelector('[class*="translate-y"]');
+                if (content) {
+                    content.classList.add('translate-y-full');
+                }
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // Configuration du formulaire de rapport pour intervention
+        function setupInterventionReportForm() {
+            // Chercher tous les formulaires possibles
+            const forms = [
+                document.getElementById('intervention-report-form'),
+                document.getElementById('report-form'),
+                document.querySelector('form[id*="report"]'),
+                document.querySelector('#report-modal form')
+            ];
+            
+            const form = forms.find(f => f !== null);
+            if (!form) {
+                console.warn('Aucun formulaire de rapport trouvé');
+                return;
+            }
+            
+            console.log('Formulaire trouvé:', form.id);
+            
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                // Chercher les champs de texte possibles
+                const textFields = [
+                    document.getElementById('intervention-report-text'),
+                    document.getElementById('report-text'),
+                    form.querySelector('textarea[name*="commentaire"]'),
+                    form.querySelector('textarea[placeholder*="rapport"]'),
+                    form.querySelector('textarea')
+                ];
+                
+                const textField = textFields.find(f => f !== null);
+                const reportText = textField ? textField.value.trim() : '';
+                
+                // Chercher le champ coût
+                const coutField = document.getElementById('cout-reel') || form.querySelector('input[name="cout_reel"]');
+                const cout = coutField ? coutField.value : '';
+                
+                console.log('Données du formulaire:', { reportText, cout });
+                
+                if (!reportText) {
+                    showToast('Veuillez saisir un rapport technique', 'error');
+                    return;
+                }
+                
+                try {
+                    showLoading(true);
+                    const formData = new FormData();
+                    formData.append('commentaire_technicien', reportText);
+                    if (cout) {
+                        formData.append('cout_reel', cout);
+                    }
+                    
+                    // URL CORRIGÉE
+                    const url = `/employees/mobile/report/intervention/${intervention.id}/`;
+                    console.log('URL de soumission:', url);
+                    
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCookie('csrftoken'),
+                        },
+                        body: formData
+                    });
+                    
+                    console.log('Réponse status:', response.status);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    console.log('Données de réponse:', data);
+                    
+                    if (data.success) {
+                        showToast('Rapport sauvegardé avec succès !', 'success');
+                        setTimeout(() => location.reload(), 1000);
+                        closeReportModal();
+                    } else {
+                        showToast(data.error || 'Erreur lors de la sauvegarde', 'error');
+                    }
+                } catch (error) {
+                    console.error('Erreur détaillée:', error);
+                    showToast(`Erreur de connexion: ${error.message}`, 'error');
+                } finally {
+                    showLoading(false);
+                }
+            });
+        }
+
+        // ===== Modals =====
+        function openCameraModal() {
+            const modal = document.getElementById('camera-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+            }
         }
 
         function viewMedia(url, description) {
             const modal = document.getElementById('media-viewer');
-            const img = modal.querySelector('#media-image');
-            const desc = modal.querySelector('#media-description');
-            
-            img.src = url;
-            desc.textContent = description || 'Aucune description';
-            modal.classList.remove('hidden');
+            if (modal) {
+                const img = modal.querySelector('#media-image');
+                const desc = modal.querySelector('#media-description');
+                
+                if (img) img.src = url;
+                if (desc) desc.textContent = description || 'Aucune description';
+                modal.classList.remove('hidden');
+            }
         }
 
         // ===== FAB Menu =====
@@ -658,6 +768,8 @@
         // ===== Utilitaires =====
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
+            if (!container) return;
+            
             const toast = document.createElement('div');
             toast.className = `mb-2 p-3 rounded-lg text-white shadow-lg transform transition-all duration-300 translate-x-full`;
             
@@ -689,7 +801,6 @@
         }
 
         function showLoading(show) {
-            // Réutiliser le loading overlay si disponible
             const overlay = document.getElementById('loading-overlay');
             if (overlay) {
                 if (show) {
@@ -717,6 +828,9 @@
 
         // ===== Initialisation =====
         document.addEventListener('DOMContentLoaded', function() {
+            // Configurer le formulaire de rapport
+            setupInterventionReportForm();
+            
             // Feedback haptique pour les actions
             if ('vibrate' in navigator) {
                 document.addEventListener('click', function(e) {
@@ -725,6 +839,23 @@
                     }
                 });
             }
+            
+            // Gestion des clics sur les overlays pour fermer les modales
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('bg-black') && e.target.classList.contains('bg-opacity-50')) {
+                    // Fermer la modale correspondante
+                    if (e.target.closest('#report-modal')) {
+                        closeReportModal();
+                    } else if (e.target.closest('#camera-modal')) {
+                        e.target.classList.add('hidden');
+                    } else if (e.target.closest('#media-viewer')) {
+                        e.target.classList.add('hidden');
+                    }
+                }
+            });
+            
+            console.log('Intervention detail JavaScript initialisé');
+            console.log('Intervention ID:', intervention.id);
         });
     </script>
 

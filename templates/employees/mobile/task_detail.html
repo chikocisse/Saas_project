@@ -429,7 +429,7 @@
         </div>
     </div>
 
-    <script>
+<script>
         let currentStream = null;
         let photoTaken = false;
         
@@ -656,7 +656,7 @@
             }
         });
         
-        // ===== Modal rapport =====
+        // ===== Modal rapport - CORRIGÉ =====
         function openReportModal() {
             const modal = document.getElementById('report-modal');
             modal.classList.remove('hidden');
@@ -687,6 +687,7 @@
                 const formData = new FormData();
                 formData.append('commentaire', reportText);
                 
+                // URL CORRIGÉE - ajouter un / à la fin
                 const response = await fetch(`/employees/mobile/report/task/{{ task.id }}/`, {
                     method: 'POST',
                     headers: {
@@ -700,14 +701,15 @@
                 if (data.success) {
                     showToast('Rapport sauvegardé !', 'success');
                     setTimeout(() => location.reload(), 1000);
+                    closeReportModal();
                 } else {
-                    showToast(data.error, 'error');
+                    showToast(data.error || 'Erreur lors de la sauvegarde', 'error');
                 }
             } catch (error) {
-                showToast('Erreur lors de la sauvegarde', 'error');
+                console.error('Erreur:', error);
+                showToast('Erreur de connexion', 'error');
             } finally {
                 showLoading(false);
-                closeReportModal();
             }
         });
         
