@@ -39,11 +39,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     
+    
     # Third party apps
     'rest_framework',
     'corsheaders',
     'django_filters',
     'widget_tweaks',
+    'crispy_forms',
 
     # Core application
     'apps.core',

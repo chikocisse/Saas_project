@@ -249,6 +249,7 @@ class Task(BaseModel):
         choices=RECURRENCE_TYPE_CHOICES,
         blank=True,
         null=True,
+        default='none',
         verbose_name="Type de récurrence"
     )
     
